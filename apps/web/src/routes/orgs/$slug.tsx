@@ -3,14 +3,17 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { AppNav } from "@/components/app-nav";
 import { TemplateSummaryRow } from "@/components/template-summary-row";
-import { organizationProfileQuery } from "@/lib/api";
+import { MissingPage } from "@/components/missing-page";
+import { organizationProfileQuery, orNotFound } from "@/lib/api";
 import { pageMeta } from "@/lib/site-metadata";
 import { runtimeConfigFromContext, useRuntimeConfig } from "@/lib/runtime-config";
 
 export const Route = createFileRoute("/orgs/$slug")({
   loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(
-      organizationProfileQuery(runtimeConfigFromContext(context), params.slug),
+    orNotFound(
+      context.queryClient.ensureQueryData(
+        organizationProfileQuery(runtimeConfigFromContext(context), params.slug),
+      ),
     ),
   head: ({ loaderData, params }) =>
     pageMeta({
@@ -19,19 +22,9 @@ export const Route = createFileRoute("/orgs/$slug")({
       path: `/orgs/${encodeURIComponent(params.slug)}`,
       type: "profile",
     }),
-  errorComponent: ({ error }) => (
-    <div className="flex min-h-svh items-center justify-center text-center">
-      <div>
-        <p className="font-medium text-foreground">
-          {error instanceof Error && error.message === "Organization not found"
-            ? "Organization not found"
-            : "Could not load organization"}
-        </p>
-        <Link to="/templates" className="mt-3 block text-sm text-primary hover:underline">
-          Back to browse
-        </Link>
-      </div>
-    </div>
+  notFoundComponent: () => <MissingPage title="Organization not found" />,
+  errorComponent: () => (
+    <MissingPage title="Could not load organization" detail="Try again in a moment." />
   ),
   component: OrgProfilePage,
 });
@@ -44,7 +37,7 @@ function OrgProfilePage() {
   return (
     <div className="min-h-svh bg-background">
       <AppNav />
-      <main className="mx-auto max-w-7xl px-10 py-10">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
         <div className="mb-8 flex items-center gap-4">
           {org.logo && (
             <img src={org.logo} alt={org.name} className="size-16 rounded-full object-cover" />

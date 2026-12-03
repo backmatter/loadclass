@@ -1,15 +1,18 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { AppNav } from "@/components/app-nav";
 import { TemplateSummaryRow } from "@/components/template-summary-row";
-import { userProfileQuery } from "@/lib/api";
+import { MissingPage } from "@/components/missing-page";
+import { orNotFound, userProfileQuery } from "@/lib/api";
 import { pageMeta } from "@/lib/site-metadata";
 import { runtimeConfigFromContext, useRuntimeConfig } from "@/lib/runtime-config";
 
 export const Route = createFileRoute("/users/$id")({
   loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(
-      userProfileQuery(runtimeConfigFromContext(context), params.id),
+    orNotFound(
+      context.queryClient.ensureQueryData(
+        userProfileQuery(runtimeConfigFromContext(context), params.id),
+      ),
     ),
   head: ({ loaderData, params }) =>
     pageMeta({
@@ -18,19 +21,9 @@ export const Route = createFileRoute("/users/$id")({
       path: `/users/${encodeURIComponent(params.id)}`,
       type: "profile",
     }),
-  errorComponent: ({ error }) => (
-    <div className="flex min-h-svh items-center justify-center text-center">
-      <div>
-        <p className="font-medium text-foreground">
-          {error instanceof Error && error.message === "User not found"
-            ? "User not found"
-            : "Could not load profile"}
-        </p>
-        <Link to="/templates" className="mt-3 block text-sm text-primary hover:underline">
-          Back to browse
-        </Link>
-      </div>
-    </div>
+  notFoundComponent: () => <MissingPage title="User not found" />,
+  errorComponent: () => (
+    <MissingPage title="Could not load profile" detail="Try again in a moment." />
   ),
   component: UserProfilePage,
 });
@@ -43,7 +36,7 @@ function UserProfilePage() {
   return (
     <div className="min-h-svh bg-background">
       <AppNav />
-      <main className="mx-auto max-w-7xl px-10 py-10">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
         <div className="mb-8 flex items-center gap-4">
           {profile.image && (
             <img

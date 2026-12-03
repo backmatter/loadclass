@@ -1,15 +1,18 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { TemplateDetailView } from "@/components/template-detail-view";
 import { useSession } from "@/lib/auth-client";
-import { templateDetailQuery } from "@/lib/api";
+import { MissingPage } from "@/components/missing-page";
+import { orNotFound, templateDetailQuery } from "@/lib/api";
 import { absoluteUrl, pageMeta, templateWebPath } from "@/lib/site-metadata";
 import { runtimeConfigFromContext, useRuntimeConfig } from "@/lib/runtime-config";
 
 export const Route = createFileRoute("/templates/$name")({
   loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(
-      templateDetailQuery(runtimeConfigFromContext(context), params.name),
+    orNotFound(
+      context.queryClient.ensureQueryData(
+        templateDetailQuery(runtimeConfigFromContext(context), params.name),
+      ),
     ),
   head: ({ loaderData }) => ({
     ...pageMeta({
@@ -37,24 +40,14 @@ export const Route = createFileRoute("/templates/$name")({
         : undefined,
     }),
   }),
-  errorComponent: ({ error }) => (
-    <div className="flex min-h-svh items-center justify-center text-center">
-      <div>
-        <p className="font-medium text-foreground">
-          {error instanceof Error && error.message === "Template not found"
-            ? "Template not found"
-            : "Could not load template"}
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {error instanceof Error && error.message === "Template not found"
-            ? "This template doesn't exist on this registry."
-            : "Make sure the API is running."}
-        </p>
-        <Link to="/templates" className="mt-3 block text-sm text-primary hover:underline">
-          Back to browse
-        </Link>
-      </div>
-    </div>
+  notFoundComponent: () => (
+    <MissingPage
+      title="Template not found"
+      detail="This template doesn't exist on this registry."
+    />
+  ),
+  errorComponent: () => (
+    <MissingPage title="Could not load template" detail="Try again in a moment." />
   ),
   component: TemplateDetailPage,
 });

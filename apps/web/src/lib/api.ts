@@ -1,4 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { notFound } from "@tanstack/react-router";
 import {
   adminOrganizationVerificationPath,
   adminOrganizationsPath,
@@ -110,6 +111,19 @@ export class ApiRequestError extends Error {
     this.status = status;
     this.code = code;
     this.detail = detail;
+  }
+}
+
+/**
+ * For route loaders: a missing template, user or organization becomes the
+ * router's not-found state, so the page is served with status 404 instead of 500.
+ */
+export async function orNotFound<T>(load: Promise<T>): Promise<T> {
+  try {
+    return await load;
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) throw notFound();
+    throw error;
   }
 }
 

@@ -14,11 +14,55 @@ import { TemplateVersionHistory } from "@/components/template-version-history";
 import { type AuthSession } from "@/lib/auth-client";
 import type { TemplateDetail } from "@/lib/api";
 import { TemplateDetailWorkflowProvider } from "@/lib/template-detail-workflow";
+import { engineLabel, linkHost } from "@/lib/template-labels";
 
 interface TemplateDetailViewProps {
   tmpl: TemplateDetail;
   session: AuthSession | null | undefined;
   onLoginRequired: () => void;
+}
+
+/** Author, licence and origin: shown on every screen size, as the licences require. */
+function TemplateAttribution({ tmpl }: { tmpl: TemplateDetail }) {
+  const source = tmpl.sourceUrl ?? tmpl.homepage ?? tmpl.repository;
+  const sourceHost = source ? linkHost(source) : null;
+  const engine = tmpl.versions.find((version) => version.version === tmpl.latestVersion)?.engine;
+
+  return (
+    <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+      {tmpl.publisher && (
+        <div className="flex min-w-0 gap-1.5">
+          <dt className="text-muted-foreground">Author</dt>
+          <dd className="min-w-0 break-words text-foreground">{tmpl.publisher}</dd>
+        </div>
+      )}
+      <div className="flex min-w-0 gap-1.5">
+        <dt className="text-muted-foreground">License</dt>
+        <dd className="min-w-0 break-words text-foreground">{tmpl.license}</dd>
+      </div>
+      {source && sourceHost && (
+        <div className="flex min-w-0 gap-1.5">
+          <dt className="text-muted-foreground">Source</dt>
+          <dd className="min-w-0">
+            <a
+              href={source}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary hover:underline"
+            >
+              {sourceHost}
+            </a>
+          </dd>
+        </div>
+      )}
+      {engine && (
+        <div className="flex min-w-0 gap-1.5">
+          <dt className="text-muted-foreground">Builds with</dt>
+          <dd className="text-foreground">{engineLabel(engine)}</dd>
+        </div>
+      )}
+    </dl>
+  );
 }
 
 export function TemplateDetailView({ tmpl, session, onLoginRequired }: TemplateDetailViewProps) {
@@ -44,7 +88,13 @@ export function TemplateDetailView({ tmpl, session, onLoginRequired }: TemplateD
               <div>
                 <h1 className="text-xl font-bold text-foreground sm:text-2xl">{tmpl.title}</h1>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {tmpl.isVerified && <Badge variant="secondary">verified</Badge>}
+                  {tmpl.isVerified ? (
+                    <Badge variant="secondary">verified</Badge>
+                  ) : (
+                    <Badge variant="outline" title="Not reviewed by this registry">
+                      unverified
+                    </Badge>
+                  )}
                   {!tmpl.isLocal && <Badge variant="outline">upstream</Badge>}
                   {tmpl.isDeprecated && <Badge variant="destructive">deprecated</Badge>}
                 </div>
@@ -55,6 +105,8 @@ export function TemplateDetailView({ tmpl, session, onLoginRequired }: TemplateD
                   Resolved from {tmpl.upstreamRegistry}
                 </p>
               )}
+
+              <TemplateAttribution tmpl={tmpl} />
 
               <TemplateDetailActionPanel
                 layout="mobile"

@@ -43,13 +43,13 @@ const FEATURES = [
 
 function HomePage() {
   return (
-    <div className="flex h-svh flex-col overflow-hidden bg-background text-foreground">
+    <div className="flex min-h-svh flex-col bg-background text-foreground">
       <AppNav />
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex flex-1 flex-col justify-center">
-          <div className="mx-auto w-full max-w-7xl px-10">
-            <BrandLogo variant="wordmark" imgClassName="mb-6 h-12 w-auto" />
-            <h1 className="max-w-4xl font-serif text-6xl leading-[1.1] text-foreground xl:text-7xl">
+        <div className="flex flex-1 flex-col justify-center py-10">
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10">
+            <BrandLogo variant="wordmark" imgClassName="mb-6 h-10 w-auto sm:h-12" />
+            <h1 className="max-w-4xl font-serif text-4xl leading-[1.1] text-foreground sm:text-6xl xl:text-7xl">
               A template registry to unify the LaTeX ecosystem.
             </h1>
             <p className="mt-5 max-w-md leading-relaxed text-muted-foreground">
@@ -64,8 +64,8 @@ function HomePage() {
         </div>
 
         <div className="shrink-0 border-t border-border">
-          <div className="mx-auto w-full max-w-7xl px-10 py-3">
-            <div className="flex items-center gap-8">
+          <div className="mx-auto w-full max-w-7xl px-4 py-3 sm:px-6 lg:px-10">
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
               {FEATURES.map(({ num, heading, body }) => (
                 <Tooltip key={num}>
                   <TooltipTrigger>

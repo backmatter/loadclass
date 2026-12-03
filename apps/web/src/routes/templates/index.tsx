@@ -28,6 +28,7 @@ import { AppNav } from "@/components/app-nav";
 import { Download, Star, X } from "lucide-react";
 import { categoriesQuery, templatesInfiniteQuery } from "@/lib/api";
 import { pageMeta, siteUrl } from "@/lib/site-metadata";
+import { downloadsLabel, starsLabel } from "@/lib/template-labels";
 import { runtimeConfigFromContext, useRuntimeConfig } from "@/lib/runtime-config";
 
 const searchSchema = z.object({
@@ -105,7 +106,11 @@ function TemplatesBrowsePage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const runtimeConfig = useRuntimeConfig();
-  const { data: categoryList } = useSuspenseQuery(categoriesQuery(runtimeConfig));
+  const { data: allCategories } = useSuspenseQuery(categoriesQuery(runtimeConfig));
+  // An empty category only leads to "No templates found"; keep the selected one visible.
+  const categoryList = allCategories.filter(
+    (category) => category.templateCount > 0 || category.slug === search.category,
+  );
   const { data, error, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, status } =
     useInfiniteQuery(templatesInfiniteQuery(runtimeConfig, search));
 
@@ -268,13 +273,19 @@ function TemplatesBrowsePage() {
                                   </div>
                                 )}
                                 <CardFooter className="mt-auto gap-2 text-muted-foreground max-sm:px-3 max-sm:pt-0 sm:gap-3">
-                                  <Badge variant="ghost">
-                                    <Download />
-                                    {tmpl.downloadCount.toLocaleString()}
+                                  <Badge variant="ghost" title={downloadsLabel(tmpl.downloadCount)}>
+                                    <Download aria-hidden />
+                                    <span aria-hidden>
+                                      {tmpl.downloadCount.toLocaleString("en")}
+                                    </span>
+                                    <span className="sr-only">
+                                      {downloadsLabel(tmpl.downloadCount)}
+                                    </span>
                                   </Badge>
-                                  <Badge variant="ghost">
-                                    <Star />
-                                    {tmpl.starCount}
+                                  <Badge variant="ghost" title={starsLabel(tmpl.starCount)}>
+                                    <Star aria-hidden />
+                                    <span aria-hidden>{tmpl.starCount.toLocaleString("en")}</span>
+                                    <span className="sr-only">{starsLabel(tmpl.starCount)}</span>
                                   </Badge>
                                 </CardFooter>
                               </Card>
