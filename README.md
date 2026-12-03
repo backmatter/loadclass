@@ -117,6 +117,31 @@ RATE_LIMIT_PUBLISH_PER_HOUR=5
 RATE_LIMIT_PUBLISH_IP_PER_HOUR=20
 ```
 
+## Verified templates
+
+Anyone with a verified email address can publish while `ALLOW_PUBLISHING=true`. An admin marks
+templates (or whole organizations) as verified; clients that should only show reviewed templates
+ask for them with `GET /v1/templates?verified=true` and `GET /v1/categories?verified=true`.
+
+## Metadata backfill
+
+Each published version records the LaTeX engine that built its preview (`versions[].engine`), and
+titles and descriptions are stored as plain text. For versions published before that, run the
+backfill inside the API container. It prints what it would change and writes only with `--apply`:
+
+```bash
+docker compose exec api node src/maintenance/backfill-template-metadata.ts
+docker compose exec api node src/maintenance/backfill-template-metadata.ts --apply
+```
+
+`--verify-owner <userId>` also marks every template of a curated import account as verified.
+
+## Tests
+
+```bash
+vp run test
+```
+
 ## License
 
 MIT

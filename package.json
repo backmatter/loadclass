@@ -6,6 +6,7 @@
     "dev:api": "vp run @loadclass/api#dev",
     "build": "vp run -r build",
     "typecheck": "vp run -r typecheck",
+    "test": "vp test run --maxWorkers=2",
     "prepare": "vp config",
     "db:generate": "vp run @loadclass/db#generate",
     "db:migrate": "vp run @loadclass/db#migrate",

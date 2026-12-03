@@ -1,4 +1,5 @@
 import { db, distTags, templateVersions, templates } from "@loadclass/db";
+import type { LatexEngine } from "@loadclass/registry-contract";
 import { and, eq, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import semver from "semver";
@@ -15,6 +16,7 @@ export interface PublishedVersion {
   archiveSha256: string;
   manifest: unknown;
   publishedById: string;
+  engine: LatexEngine | null;
 }
 
 export function highestActiveVersion(versions: Array<{ version: string }>): string | null {
@@ -67,6 +69,7 @@ export async function recordPublishedVersion(
     archiveSha256: release.archiveSha256,
     manifest: release.manifest,
     publishedById: release.publishedById,
+    engine: release.engine,
   });
 
   if (

@@ -261,6 +261,7 @@ export async function publishTemplateVersion({
           archiveSha256: sha256,
           manifest,
           publishedById: userId,
+          engine: thumbnailReport.engine,
         },
         existingTemplate?.latestVersion ?? null,
       );

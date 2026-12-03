@@ -1,5 +1,6 @@
 import semver from "semver";
 import { z } from "zod";
+import { decodeHtmlEntities } from "./text.ts";
 
 export const TEMPLATE_NAME_RE = /^(?:@[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/;
 export const LOADCLASS_MANIFEST = "loadclass.json";
@@ -105,7 +106,17 @@ export function validateTemplateManifest(manifestJson: unknown): TemplateManifes
     throw new Error("manifest.main must be listed in manifest.files");
   }
 
-  return { ...parsed.data, main, files: manifestFiles };
+  return { ...plainTextMetadata(parsed.data), main, files: manifestFiles };
+}
+
+/** Titles and descriptions are plain text; metadata copied from web pages arrives HTML-escaped. */
+function plainTextMetadata(manifest: TemplateManifest): TemplateManifest {
+  return {
+    ...manifest,
+    description: decodeHtmlEntities(manifest.description),
+    ...(manifest.title == null ? {} : { title: decodeHtmlEntities(manifest.title) }),
+    ...(manifest.publisher == null ? {} : { publisher: decodeHtmlEntities(manifest.publisher) }),
+  };
 }
 
 export function readTemplateTarEntries(tarData: Uint8Array): TemplateTarEntry[] {

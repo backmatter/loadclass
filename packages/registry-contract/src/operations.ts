@@ -12,14 +12,16 @@ export interface TemplateSearchParams {
   sort?: TemplateSort;
   page?: number;
   perPage?: number;
+  /** Only templates verified by the registry (directly or through their organization). */
+  verified?: boolean;
 }
 
 export function registryInfoPath(): string {
   return "/.well-known/loadclass";
 }
 
-export function categoriesPath(): string {
-  return "/v1/categories";
+export function categoriesPath(options: { verified?: boolean } = {}): string {
+  return options.verified ? "/v1/categories?verified=true" : "/v1/categories";
 }
 
 export function listTemplatesPath(search: TemplateSearchParams = {}): string {
@@ -29,6 +31,7 @@ export function listTemplatesPath(search: TemplateSearchParams = {}): string {
   if (search.sort) params.set("sort", search.sort);
   if (search.page != null) params.set("page", String(search.page));
   if (search.perPage != null) params.set("per_page", String(search.perPage));
+  if (search.verified) params.set("verified", "true");
   const query = params.toString();
   return query ? `/v1/templates?${query}` : "/v1/templates";
 }

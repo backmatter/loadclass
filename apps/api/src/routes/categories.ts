@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { describeRoute } from "hono-openapi";
-import { resolver } from "hono-openapi";
+import { resolver, validator as zValidator } from "hono-openapi";
 import { listCategorySummaries } from "../registry/template-read-model.ts";
-import { Category } from "../schemas.ts";
+import { Category, ListCategoriesQuery } from "../schemas.ts";
 
 export const categoriesRouter = new Hono().get(
   "/",
@@ -16,7 +16,9 @@ export const categoriesRouter = new Hono().get(
       },
     },
   }),
+  zValidator("query", ListCategoriesQuery),
   async (c) => {
-    return c.json(await listCategorySummaries());
+    const { verified } = c.req.valid("query");
+    return c.json(await listCategorySummaries({ verified: verified === "true" }));
   },
 );

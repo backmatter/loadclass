@@ -116,9 +116,16 @@ export const templatesRouter = new Hono()
     }),
     zValidator("query", ListTemplatesQuery),
     async (c) => {
-      const { q, category, sort, page, per_page } = c.req.valid("query");
+      const { q, category, sort, page, per_page, verified } = c.req.valid("query");
       return registryRespond(c, () =>
-        listTemplatesPage({ q, category, sort, page, perPage: per_page }),
+        listTemplatesPage({
+          q,
+          category,
+          sort,
+          page,
+          perPage: per_page,
+          verified: verified === "true",
+        }),
       );
     },
   )

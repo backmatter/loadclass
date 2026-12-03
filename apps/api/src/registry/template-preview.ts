@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
-import type { PublishQualityIssue, TemplateManifest } from "@loadclass/registry-contract";
+import {
+  PREVIEW_ENGINE_HEADER,
+  normalizeLatexEngine,
+  type LatexEngine,
+  type PublishQualityIssue,
+  type TemplateManifest,
+} from "@loadclass/registry-contract";
 
 export interface GeneratedTemplateThumbnail {
   thumbnailKey: string;
@@ -17,6 +23,8 @@ export interface GenerateTemplateThumbnailInput {
 export interface GenerateTemplateThumbnailReport {
   status: "generated" | "failed" | "skipped";
   thumbnail: GeneratedTemplateThumbnail | null;
+  /** The engine that built the preview PDF; null when none did (or no preview was built). */
+  engine: LatexEngine | null;
   issue: PublishQualityIssue | null;
 }
 
@@ -75,6 +83,7 @@ export async function generateTemplateThumbnailReport({
     return {
       status: "skipped",
       thumbnail: null,
+      engine: null,
       issue: previewIssue(
         "manual_thumbnail_url",
         "Generated thumbnail skipped because the manifest already provides a thumbnail URL.",
@@ -87,6 +96,7 @@ export async function generateTemplateThumbnailReport({
     return {
       status: "skipped",
       thumbnail: null,
+      engine: null,
       issue: previewIssue(
         "preview_worker_not_configured",
         "Generated thumbnail skipped because the preview worker is not configured.",
@@ -117,7 +127,7 @@ export async function generateTemplateThumbnailReport({
       console.warn(
         `[template-preview] thumbnail generation failed for ${manifest.name}@${manifest.version}: ${response.status} ${issue.code} ${issue.message}`,
       );
-      return { status: "failed", thumbnail: null, issue };
+      return { status: "failed", thumbnail: null, engine: null, issue };
     }
 
     const contentType = response.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
@@ -128,6 +138,7 @@ export async function generateTemplateThumbnailReport({
       return {
         status: "failed",
         thumbnail: null,
+        engine: null,
         issue: previewIssue(
           "thumbnail_response_invalid",
           "The preview worker returned an invalid thumbnail response.",
@@ -143,6 +154,7 @@ export async function generateTemplateThumbnailReport({
       return {
         status: "failed",
         thumbnail: null,
+        engine: null,
         issue: previewIssue(
           "thumbnail_size_rejected",
           "The generated thumbnail was empty or too large.",
@@ -153,6 +165,7 @@ export async function generateTemplateThumbnailReport({
     return {
       status: "generated",
       issue: null,
+      engine: normalizeLatexEngine(response.headers.get(PREVIEW_ENGINE_HEADER)),
       thumbnail: {
         thumbnailKey: thumbnailKey(manifest),
         thumbnailBuffer,
@@ -168,6 +181,7 @@ export async function generateTemplateThumbnailReport({
     return {
       status: "failed",
       thumbnail: null,
+      engine: null,
       issue: previewIssue(
         error instanceof DOMException && error.name === "AbortError"
           ? "preview_worker_timeout"

@@ -1,4 +1,4 @@
-import { templateThumbnailPath } from "@loadclass/registry-contract";
+import { normalizeLatexEngine, templateThumbnailPath } from "@loadclass/registry-contract";
 import {
   categories,
   db,
@@ -9,7 +9,7 @@ import {
   templates,
   user as userTable,
 } from "@loadclass/db";
-import { and, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { RegistryError } from "./errors.ts";
 import {
   canManageTemplate,
@@ -38,6 +38,8 @@ export interface TemplateSearch {
   sort: TemplateSort;
   page: number;
   perPage: number;
+  /** Only templates the registry has verified, directly or through their organization. */
+  verified?: boolean | undefined;
 }
 
 export function toTemplateSummary(row: TemplateRow, verification: { orgVerified?: boolean } = {}) {
@@ -91,11 +93,24 @@ function toVersionSummary(row: TemplateVersionRow) {
     isYanked: row.isYanked,
     yankedReason: row.yankedReason,
     downloadCount: row.downloadCount,
+    engine: normalizeLatexEngine(row.engine),
     createdAt: row.createdAt.toISOString(),
   };
 }
 
-export async function listTemplatesPage(search: TemplateSearch) {
+/** Matches the `isVerified` flag of a template summary. */
+export function verifiedTemplateCondition(): SQL {
+  return sql`(${templates.isVerified} or ${exists(
+    db
+      .select({ id: organization.id })
+      .from(organization)
+      .where(and(eq(organization.id, templates.ownerOrgId), eq(organization.isVerified, true))),
+  )})`;
+}
+
+export function templateSearchConditions(
+  search: Pick<TemplateSearch, "q" | "category" | "verified">,
+): SQL[] {
   const conditions: SQL[] = [];
 
   if (search.q) {
@@ -107,23 +122,36 @@ export async function listTemplatesPage(search: TemplateSearch) {
     if (searchCondition) conditions.push(searchCondition);
   }
   if (search.category) conditions.push(eq(templates.category, search.category));
+  if (search.verified) conditions.push(verifiedTemplateCondition());
 
-  const orderBy =
-    search.sort === "weekly_downloads"
+  return conditions;
+}
+
+/**
+ * Sort order for a template listing. Counters tie often (a new catalogue is all
+ * zeros), so the unique name breaks ties and pages never overlap or skip rows.
+ */
+export function templateSortOrder(sort: TemplateSort): SQL[] {
+  const primary =
+    sort === "weekly_downloads"
       ? desc(templates.weeklyDownloads)
-      : search.sort === "downloads"
+      : sort === "downloads"
         ? desc(templates.downloadCount)
-        : search.sort === "stars"
+        : sort === "stars"
           ? desc(templates.starCount)
           : desc(templates.createdAt);
+  return [primary, asc(templates.name)];
+}
 
+export async function listTemplatesPage(search: TemplateSearch) {
+  const conditions = templateSearchConditions(search);
   const where = conditions.length ? and(...conditions) : undefined;
   const [rows, countRows] = await Promise.all([
     db
       .select()
       .from(templates)
       .where(where)
-      .orderBy(orderBy)
+      .orderBy(...templateSortOrder(search.sort))
       .limit(search.perPage)
       .offset((search.page - 1) * search.perPage),
     db
@@ -273,7 +301,7 @@ export async function getOrganizationProfile(slug: string) {
   };
 }
 
-export async function listCategorySummaries() {
+export async function listCategorySummaries(options: { verified?: boolean | undefined } = {}) {
   const rows = await db
     .select({
       slug: categories.slug,
@@ -282,7 +310,13 @@ export async function listCategorySummaries() {
       templateCount: sql<number>`count(${templates.id})::int`,
     })
     .from(categories)
-    .leftJoin(templates, eq(templates.category, categories.slug))
+    .leftJoin(
+      templates,
+      and(
+        eq(templates.category, categories.slug),
+        options.verified ? verifiedTemplateCondition() : undefined,
+      ),
+    )
     .groupBy(categories.slug, categories.label, categories.description, categories.displayOrder)
     .orderBy(categories.displayOrder);
 

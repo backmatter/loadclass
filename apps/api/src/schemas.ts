@@ -83,11 +83,23 @@ export const ErrorResponse = ContractErrorResponse.meta({ id: "ErrorResponse" })
 
 // Request/query shapes
 
+const VerifiedFilter = z
+  .enum(["true", "false"])
+  .optional()
+  .describe(
+    "Set to true to return only templates verified by the registry, directly or through their organization",
+  );
+
 export const ListTemplatesQuery = PaginationQuery.extend({
   q: z.string().optional().describe("Full-text search query"),
   category: z.string().optional(),
   sort: z.enum(TEMPLATE_SORTS).default("downloads"),
+  verified: VerifiedFilter,
 }).meta({ id: "ListTemplatesQuery" });
+
+export const ListCategoriesQuery = z
+  .object({ verified: VerifiedFilter })
+  .meta({ id: "ListCategoriesQuery" });
 
 export const DistTagBody = z
   .object({

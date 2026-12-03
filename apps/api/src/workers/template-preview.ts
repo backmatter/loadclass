@@ -1,12 +1,17 @@
 import {
   DEFAULT_MAX_ARCHIVE_BYTES,
   LOADCLASS_MANIFEST,
+  PREVIEW_ENGINE_HEADER,
   commonTemplateArchivePrefix,
+  detectLatexEngine,
+  enginesSuggestedByLog,
+  normalizeLatexEngine,
   normalizeTemplatePackagePath,
   readTemplateTarEntries,
   stripCommonTemplateArchivePrefix,
   validateTemplateManifest,
   validateTemplatePackageContents,
+  type LatexEngine,
   type TemplateManifest,
   type TemplateTarEntry,
 } from "@loadclass/registry-contract";
@@ -220,41 +225,6 @@ async function extractDeclaredFiles(
   await access(safeDestination(root, manifest.main), fsConstants.R_OK);
 }
 
-type LatexEngine = "pdflatex" | "xelatex" | "lualatex";
-
-function normalizeLatexEngine(engine: string | undefined): LatexEngine | null {
-  const normalized = engine?.trim().toLowerCase();
-  if (!normalized) return null;
-  if (normalized === "latex" || normalized === "pdflatex" || normalized === "pdftex") {
-    return "pdflatex";
-  }
-  if (normalized === "xelatex" || normalized === "xetex") return "xelatex";
-  if (normalized === "lualatex" || normalized === "luatex") return "lualatex";
-  return null;
-}
-
-function sourceEngineHint(source: string): LatexEngine | null {
-  const magic = source.match(/^\s*%\s*!T[eE]X\s+(?:program|TS-program)\s*=\s*([^\s]+)/m);
-  const magicEngine = normalizeLatexEngine(magic?.[1]);
-  if (magicEngine) return magicEngine;
-
-  if (
-    /\\usepackage(?:\[[^\]]*\])?\{[^}]*fontspec/i.test(source) ||
-    /\\(?:setmainfont|setsansfont|setmonofont|newfontfamily)\b/i.test(source)
-  ) {
-    return "xelatex";
-  }
-
-  if (
-    /\\usepackage(?:\[[^\]]*\])?\{[^}]*ctex/i.test(source) ||
-    /\\documentclass(?:\[[^\]]*\])?\{ctex/i.test(source)
-  ) {
-    return "xelatex";
-  }
-
-  return null;
-}
-
 async function latexEngines(manifest: TemplateManifest, mainPath: string): Promise<LatexEngine[]> {
   const explicitEngine =
     normalizeLatexEngine(manifest.engines?.latex) ??
@@ -263,10 +233,7 @@ async function latexEngines(manifest: TemplateManifest, mainPath: string): Promi
   if (explicitEngine) return [explicitEngine];
 
   const source = await readFile(mainPath, "utf8").catch(() => "");
-  const hintedEngine = sourceEngineHint(source);
-  if (hintedEngine) return [hintedEngine];
-
-  return ["pdflatex"];
+  return [detectLatexEngine(source) ?? "pdflatex"];
 }
 
 async function collectStream(stream: NodeJS.ReadableStream | null): Promise<string> {
@@ -365,7 +332,13 @@ function commandEnvironment(root: string): NodeJS.ProcessEnv {
   };
 }
 
-async function renderPreview(manifest: TemplateManifest, root: string): Promise<Buffer> {
+interface RenderedPreview {
+  png: Buffer;
+  /** The engine that built the PDF; null when the preview is a PDF shipped in the archive. */
+  engine: LatexEngine | null;
+}
+
+async function renderPreview(manifest: TemplateManifest, root: string): Promise<RenderedPreview> {
   const buildDir = join(root, ".preview-build");
   await mkdir(buildDir, { recursive: true });
 
@@ -377,18 +350,23 @@ async function renderPreview(manifest: TemplateManifest, root: string): Promise<
   const env = commandEnvironment(root);
 
   let lastError: unknown;
-  for (const engine of engines) {
+  // The list grows when a failed build says which engine the document needs.
+  for (let index = 0; index < engines.length; index += 1) {
+    const engine = engines[index]!;
     try {
       const pdfPath = await compileLatexToPdf(engine, buildDir, root, mainDir, mainFile, env);
-      return await renderPdfToPng(root, buildDir, env, pdfPath);
+      return { png: await renderPdfToPng(root, buildDir, env, pdfPath), engine };
     } catch (error) {
       lastError = error;
+      if (error instanceof PreviewCommandError && !manifest.engines) {
+        engines.push(...enginesSuggestedByLog(error.output, engines));
+      }
     }
   }
 
   for (const pdfPath of await findPackagedPdfs(root, manifest, env)) {
     try {
-      return await renderPdfToPng(root, buildDir, env, pdfPath);
+      return { png: await renderPdfToPng(root, buildDir, env, pdfPath), engine: null };
     } catch (error) {
       lastError = error;
     }
@@ -803,7 +781,7 @@ async function handleRender(req: IncomingMessage, res: ServerResponse): Promise<
   const root = await mkdtemp(join(tmpdir(), "loadclass-preview-"));
 
   try {
-    const png = await withJobTimeout(
+    const { png, engine } = await withJobTimeout(
       (async () => {
         await extractDeclaredFiles(root, manifest, entries);
         return renderPreview(manifest, root);
@@ -813,6 +791,7 @@ async function handleRender(req: IncomingMessage, res: ServerResponse): Promise<
       "content-type": "image/png",
       "cache-control": "no-store",
       "content-length": png.byteLength,
+      ...(engine ? { [PREVIEW_ENGINE_HEADER]: engine } : {}),
     });
     res.end(png);
   } finally {

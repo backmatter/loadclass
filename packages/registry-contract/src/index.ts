@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { LATEX_ENGINES } from "./latex-engine.ts";
 export * from "./template-package.ts";
 export * from "./operations.ts";
+export * from "./latex-engine.ts";
+export * from "./text.ts";
 
 export const TemplateSummary = z.object({
   id: z.string(),
@@ -47,6 +50,8 @@ export const VersionSummary = z.object({
   isYanked: z.boolean(),
   yankedReason: z.string().nullable(),
   downloadCount: z.number(),
+  /** The engine that built this version's preview; null when none did. */
+  engine: z.enum(LATEX_ENGINES).nullable(),
   createdAt: z.string(),
 });
 

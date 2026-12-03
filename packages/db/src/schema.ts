@@ -108,6 +108,9 @@ export const templateVersions = pgTable(
     isYanked: boolean("is_yanked").notNull().default(false),
     yankedReason: text("yanked_reason"),
     downloadCount: integer("download_count").notNull().default(0),
+    // The LaTeX engine that built the preview: "pdflatex" | "xelatex" | "lualatex".
+    // Null when no engine did (the preview came from a packaged PDF) or it is not known yet.
+    engine: text("engine"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [
