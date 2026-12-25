@@ -164,7 +164,7 @@ function DocsPage() {
           </Sidebar>
         </nav>
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="mb-4 space-y-3 lg:hidden">
             <div className="flex items-end justify-between gap-3">
               <button
@@ -265,7 +265,7 @@ const client = createClient<paths>({
           </code>
         </div>
         <div className="grid gap-3 lg:grid-cols-2">
-          <div className="rounded-md border bg-card p-3">
+          <div className="min-w-0 rounded-md border bg-card p-3">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <p className="mr-auto text-sm font-medium">Generate types</p>
               <CopyButton value={generateClientSnippet} />
@@ -274,7 +274,7 @@ const client = createClient<paths>({
               {generateClientSnippet}
             </pre>
           </div>
-          <div className="rounded-md border bg-card p-3">
+          <div className="min-w-0 rounded-md border bg-card p-3">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <p className="mr-auto text-sm font-medium">Create a typed client</p>
               <CopyButton value={typedClientSnippet} />

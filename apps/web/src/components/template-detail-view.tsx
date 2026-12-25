@@ -138,13 +138,13 @@ export function TemplateDetailView({ tmpl, session, onLoginRequired }: TemplateD
               {tmpl.thumbnailUrl && (
                 <button
                   type="button"
-                  className="mx-auto mt-5 flex aspect-[210/297] w-full max-w-[31rem] cursor-zoom-in items-center justify-center overflow-hidden rounded-md border border-border bg-white shadow-sm transition-shadow hover:shadow-md sm:max-w-[34rem] lg:max-w-[31rem] xl:max-w-[34rem]"
+                  className="mx-auto mt-5 flex min-h-40 w-full max-w-[31rem] cursor-zoom-in items-center justify-center overflow-hidden rounded-md border border-border bg-white shadow-sm transition-shadow hover:shadow-md sm:max-w-[34rem] lg:max-w-[31rem] xl:max-w-[34rem]"
                   onClick={() => setPreviewOpen(true)}
                 >
                   <img
                     src={tmpl.thumbnailUrl}
                     alt={`${tmpl.title} preview`}
-                    className="h-full w-full object-contain"
+                    className="h-auto w-full"
                   />
                   <span className="sr-only">Open larger preview</span>
                 </button>
