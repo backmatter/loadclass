@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.1](https://github.com/backmatter/loadclass/compare/loadclass-v1.2.0...loadclass-v1.2.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **web:** credit the author of a template ([46c9b16](https://github.com/backmatter/loadclass/commit/46c9b16d402030b6328af24a6030bf9e03a5d5da))
+* **web:** credit the author of a template on its card and first on its page ([98d21ac](https://github.com/backmatter/loadclass/commit/98d21acf9fb3947630a882fc1eb8586be209af9b))
+
 ## [1.2.0](https://github.com/backmatter/loadclass/compare/loadclass-v1.1.0...loadclass-v1.2.0) (2026-12-25)
 
 
