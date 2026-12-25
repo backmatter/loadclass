@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { AppNav } from "@/components/app-nav";
-import { TemplateSummaryRow } from "@/components/template-summary-row";
+import { TemplateList } from "@/components/template-list";
 import { MissingPage } from "@/components/missing-page";
 import { organizationProfileQuery, orNotFound } from "@/lib/api";
 import { pageMeta } from "@/lib/site-metadata";
@@ -78,17 +78,13 @@ function OrgProfilePage() {
         </div>
 
         <h2 className="mb-3 text-sm font-semibold text-foreground">
-          Templates ({org.templates.length})
+          Templates ({org.templateCount.toLocaleString("en")})
         </h2>
 
         {org.templates.length === 0 ? (
           <p className="text-sm text-muted-foreground">No templates published yet.</p>
         ) : (
-          <div className="space-y-2">
-            {org.templates.map((tmpl) => (
-              <TemplateSummaryRow key={tmpl.id} template={tmpl} />
-            ))}
-          </div>
+          <TemplateList templates={org.templates} total={org.templateCount} />
         )}
       </main>
     </div>

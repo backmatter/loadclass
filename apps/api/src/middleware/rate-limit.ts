@@ -88,6 +88,24 @@ function skipOptions(c: Context): boolean {
   return c.req.method === "OPTIONS";
 }
 
+/**
+ * Behind a trusted proxy every outside request carries the client's address. One
+ * without it comes from the web server next to the API, which renders pages for
+ * all visitors and must not share a single visitor's limit.
+ */
+export function isInternalRequest(c: Context): boolean {
+  return (
+    proxyHeaderEnabled() &&
+    !["x-forwarded-for", "x-real-ip", "cf-connecting-ip", "true-client-ip"].some((name) =>
+      c.req.header(name),
+    )
+  );
+}
+
+function skipOptionsAndInternal(c: Context): boolean {
+  return skipOptions(c) || isInternalRequest(c);
+}
+
 function skipReadMethods(c: Context): boolean {
   return c.req.method === "GET" || c.req.method === "HEAD" || c.req.method === "OPTIONS";
 }
@@ -236,7 +254,7 @@ export const apiRateLimit = makeLimiter({
   windowMs: ONE_MINUTE_MS,
   limit: configuredInt("RATE_LIMIT_API_PER_MINUTE", 600),
   keyGenerator: userOrIpKey,
-  skip: skipOptions,
+  skip: skipOptionsAndInternal,
 });
 
 export const mutationRateLimit = makeLimiter({

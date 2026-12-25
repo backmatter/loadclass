@@ -80,6 +80,11 @@ export function templateThumbnailPath(templateName: string): string {
   return `${templateDetailPath(templateName)}/thumbnail`;
 }
 
+/** Address of a small version of a template's thumbnail, for lists. */
+export function smallThumbnailUrl(thumbnailUrl: string): string {
+  return `${thumbnailUrl}${thumbnailUrl.includes("?") ? "&" : "?"}width=480`;
+}
+
 export function templateStarPath(templateName: string): string {
   return `${templateDetailPath(templateName)}/star`;
 }

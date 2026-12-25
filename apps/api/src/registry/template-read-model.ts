@@ -35,7 +35,9 @@ type TemplateVersionRow = typeof templateVersions.$inferSelect;
 function publicThumbnailUrl(row: TemplateRow): string | null {
   if (!row.thumbnailUrl) return null;
   if (row.thumbnailUrl.startsWith("s3://")) {
-    return templateThumbnailPath(row.name);
+    // The version lets browsers keep the image until a new one is published.
+    const version = row.latestVersion ? `?v=${encodeURIComponent(row.latestVersion)}` : "";
+    return `${templateThumbnailPath(row.name)}${version}`;
   }
   return row.thumbnailUrl;
 }
@@ -341,14 +343,14 @@ export async function getUserProfile(userId: string) {
   const user = await db.query.user.findFirst({ where: eq(userTable.id, userId) });
   if (!user) throw new RegistryError("User not found", 404);
 
+  const { rows, templateCount } = await listUserOwnedTemplates(userId);
   return {
     id: user.id,
     name: user.name,
     image: user.image,
     createdAt: user.createdAt.toISOString(),
-    templates: (await listUserOwnedTemplates(userId)).map((template) =>
-      toTemplateSummary(template),
-    ),
+    templates: rows.map((template) => toTemplateSummary(template)),
+    templateCount,
   };
 }
 
@@ -372,9 +374,10 @@ export async function getOrganizationProfile(slug: string) {
     logo: org.logo,
     isVerified: org.isVerified,
     createdAt: org.createdAt.toISOString(),
-    templates: orgTemplates.map((template) =>
+    templates: orgTemplates.rows.map((template) =>
       toTemplateSummary(template, { orgVerified: org.isVerified }),
     ),
+    templateCount: orgTemplates.templateCount,
     members,
   };
 }

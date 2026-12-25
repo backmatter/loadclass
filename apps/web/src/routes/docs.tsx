@@ -120,16 +120,16 @@ function DocsPage() {
     <div className="flex h-svh flex-col bg-background">
       <AppNav activePath="docs" />
       <SidebarProvider className="min-h-0 flex-1 overflow-hidden">
-        <div className="hidden lg:block">
+        <nav aria-label="API endpoints" className="hidden lg:block">
           <Sidebar collapsible="none" className="border-r">
             <SidebarHeader className="px-4 py-3">
               <button
                 onClick={() => setSelected(null)}
                 className="flex flex-col items-start gap-1 text-left transition-opacity hover:opacity-70"
-                aria-label="API overview"
+                title="API overview"
               >
                 <BrandLogo variant="wordmark" imgClassName="h-6 w-auto max-w-[150px]" />
-                <p className="pl-2 font-mono text-[11px] text-sidebar-foreground/50">
+                <p className="pl-2 font-mono text-[11px] text-sidebar-foreground/80">
                   API v{spec.info.version}
                 </p>
               </button>
@@ -162,7 +162,7 @@ function DocsPage() {
               ))}
             </SidebarContent>
           </Sidebar>
-        </div>
+        </nav>
 
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="mb-4 space-y-3 lg:hidden">
@@ -170,7 +170,7 @@ function DocsPage() {
               <button
                 onClick={() => setSelected(null)}
                 className="min-w-0 text-left"
-                aria-label="API overview"
+                title="API overview"
               >
                 <BrandLogo variant="wordmark" imgClassName="h-6 w-auto max-w-[140px]" />
                 <p className="mt-0.5 pl-2 font-mono text-[11px] text-muted-foreground">
@@ -180,7 +180,7 @@ function DocsPage() {
             </div>
 
             <Select value={selectedValue} onValueChange={selectOperation}>
-              <SelectTrigger className="h-auto min-h-8 w-full py-2">
+              <SelectTrigger aria-label="API endpoint" className="h-auto min-h-8 w-full py-2">
                 <SelectValue>
                   {selected ? `${selected.method.toUpperCase()} ${selected.path}` : "API overview"}
                 </SelectValue>
@@ -270,7 +270,7 @@ const client = createClient<paths>({
               <p className="mr-auto text-sm font-medium">Generate types</p>
               <CopyButton value={generateClientSnippet} />
             </div>
-            <pre className="overflow-x-auto rounded bg-muted p-2 font-mono text-xs">
+            <pre tabIndex={0} className="overflow-x-auto rounded bg-muted p-2 font-mono text-xs">
               {generateClientSnippet}
             </pre>
           </div>
@@ -279,7 +279,7 @@ const client = createClient<paths>({
               <p className="mr-auto text-sm font-medium">Create a typed client</p>
               <CopyButton value={typedClientSnippet} />
             </div>
-            <pre className="overflow-x-auto rounded bg-muted p-2 font-mono text-xs">
+            <pre tabIndex={0} className="overflow-x-auto rounded bg-muted p-2 font-mono text-xs">
               {typedClientSnippet}
             </pre>
           </div>

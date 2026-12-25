@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { UploadIcon } from "lucide-react";
-import { TemplateSummaryRow } from "@/components/template-summary-row";
+import { TemplateList } from "@/components/template-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAccountWorkflowContext } from "@/lib/account-workflow";
@@ -26,11 +26,7 @@ export function AccountTemplatesSection() {
         ) : templates.length === 0 ? (
           <p className="text-sm text-muted-foreground">You have not published any templates yet.</p>
         ) : (
-          <div className="space-y-2">
-            {templates.map((pkg) => (
-              <TemplateSummaryRow key={pkg.id} template={pkg} emptyVersionLabel="no release" />
-            ))}
-          </div>
+          <TemplateList templates={templates} emptyVersionLabel="no release" />
         )}
       </CardContent>
     </Card>

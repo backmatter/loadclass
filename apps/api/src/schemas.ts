@@ -26,6 +26,7 @@ import {
   VersionSummary as ContractVersionSummary,
 } from "@loadclass/registry-contract";
 import { z } from "zod";
+import { THUMBNAIL_WIDTHS } from "./registry/thumbnail-image.ts";
 
 // Shared primitives
 
@@ -124,6 +125,16 @@ export const ListInstitutionsQuery = z
     limit: z.coerce.number().int().min(1).max(100).default(50),
   })
   .meta({ id: "ListInstitutionsQuery" });
+
+export const ThumbnailQuery = z
+  .object({
+    width: z
+      .enum(THUMBNAIL_WIDTHS)
+      .optional()
+      .describe("Return a WebP of this width instead of the full PNG"),
+    v: z.string().max(100).optional().describe("Version marker that allows long caching"),
+  })
+  .meta({ id: "ThumbnailQuery" });
 
 export const DistTagBody = z
   .object({

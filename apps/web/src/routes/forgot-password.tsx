@@ -37,7 +37,7 @@ function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-background p-6">
+    <main className="flex min-h-svh items-center justify-center bg-background p-6">
       <div className="w-full max-w-sm space-y-6">
         <Link
           to="/"
@@ -47,7 +47,9 @@ function ForgotPasswordPage() {
         </Link>
         <Card>
           <CardHeader>
-            <CardTitle>Forgot password</CardTitle>
+            <CardTitle>
+              <h1>Forgot password</h1>
+            </CardTitle>
             <CardDescription>
               {sent ? "Check your inbox." : "Enter your email and we'll send you a reset link."}
             </CardDescription>
@@ -95,6 +97,6 @@ function ForgotPasswordPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

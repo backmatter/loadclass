@@ -94,7 +94,10 @@ before the API writes the package to storage.
 Rate limits are enabled by default for auth, API reads, mutations, downloads, and publishing.
 They use the existing PostgreSQL database by default, so no Redis/Valkey service is required.
 Keep `TRUST_PROXY_HEADERS=false` unless the API is behind a trusted proxy that overwrites
-client IP headers.
+client IP headers (`X-Forwarded-For`, `X-Real-IP`, `CF-Connecting-IP`, `True-Client-IP`): a header
+the proxy passes on unchanged lets clients choose their own address. With it set to `true`, requests
+without any of these headers count as internal, as those of the web server do, and skip the API read
+limit; do not publish the API's port next to the proxy.
 
 Optional hosted-instance controls:
 
