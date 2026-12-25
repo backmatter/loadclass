@@ -28,7 +28,10 @@ function ResetPasswordPage() {
     return (
       <main className="flex min-h-svh items-center justify-center bg-background p-6">
         <div className="w-full max-w-sm space-y-4 text-center">
-          <p className="text-sm text-muted-foreground">Invalid or missing reset token.</p>
+          <h1 className="text-lg font-semibold">This reset link does not work</h1>
+          <p className="text-sm text-muted-foreground">
+            It is incomplete. Open the link from the mail again, or ask for a new one.
+          </p>
           <Link to="/forgot-password" className="text-sm text-primary hover:underline">
             Request a new reset link
           </Link>
