@@ -13,6 +13,13 @@ export const TemplateManifest = z.object({
   description: z.string(),
   license: z.string(),
   category: z.string(),
+  /** ISO 639-1 code of the language the template is written in, e.g. "en". */
+  language: z
+    .string()
+    .regex(/^[a-z]{2}$/)
+    .optional(),
+  /** University, publisher or other body the template is made for. */
+  institution: z.string().trim().min(1).max(200).optional(),
   homepage: z.string().url().optional(),
   repository: z.string().url().optional(),
   sourceType: z.enum(["official", "community", "unknown"]).optional(),

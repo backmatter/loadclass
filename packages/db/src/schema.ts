@@ -9,6 +9,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   unique,
@@ -48,6 +49,14 @@ export const templates = pgTable(
     sourceUrl: text("source_url"),
     publisher: text("publisher"),
     category: text("category").notNull(),
+    // ISO 639-1 code of the language the template is written in, e.g. "en"
+    language: text("language"),
+    // University, publisher or other body the template is made for
+    institution: text("institution"),
+    // Other spellings and short forms of the institution, searched but not shown
+    institutionAliases: text("institution_aliases").notNull().default(""),
+    // Editorial order for browsing: higher comes first. Never shown as a rating.
+    curationRank: smallint("curation_rank").notNull().default(0),
     readme: text("readme").notNull().default(""),
     thumbnailUrl: text("thumbnail_url"),
     // exactly one of these is set
@@ -62,9 +71,24 @@ export const templates = pgTable(
     starCount: integer("star_count").notNull().default(0),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    // Normalized by PostgreSQL (see migration 0004): lower case, no accents, and
+    // every word preceded by one space, so "% word%" finds the start of a word.
+    searchTitle: text("search_title")
+      .notNull()
+      .generatedAlwaysAs(sql`loadclass_search_text(title || ' ' || name)`),
+    searchInstitution: text("search_institution")
+      .notNull()
+      .generatedAlwaysAs(
+        sql`loadclass_search_text(coalesce(institution, '') || ' ' || institution_aliases)`,
+      ),
+    searchDetails: text("search_details")
+      .notNull()
+      .generatedAlwaysAs(sql`loadclass_search_text(coalesce(publisher, '') || ' ' || description)`),
   },
   (t) => [
     uniqueIndex("templates_name_idx").on(t.name),
+    index("templates_language_idx").on(t.language),
+    index("templates_institution_idx").on(t.institution),
     index("templates_namespace_idx").on(t.namespace),
     index("templates_category_idx").on(t.category),
     index("templates_weekly_downloads_idx").on(t.weeklyDownloads),

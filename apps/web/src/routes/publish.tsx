@@ -306,6 +306,33 @@ function PublishForm() {
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1.5">
+            <Label htmlFor="pub-institution">
+              University or publisher
+              {detected.has("institution") && <DetectedBadge />}
+            </Label>
+            <Input
+              id="pub-institution"
+              placeholder="Uppsala University"
+              {...field("institution")}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pub-language">
+              Language code
+              {detected.has("language") && <DetectedBadge />}
+            </Label>
+            <Input
+              id="pub-language"
+              placeholder="en"
+              maxLength={2}
+              className="font-mono text-sm"
+              {...field("language")}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1.5">
             <Label htmlFor="pub-homepage">
               Homepage
               {detected.has("homepage") && <DetectedBadge />}

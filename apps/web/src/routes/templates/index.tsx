@@ -1,14 +1,27 @@
 import { TEMPLATE_SORTS } from "@loadclass/registry-contract";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useInView } from "react-intersection-observer";
 import { z } from "zod";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import {
+  Card,
+  CardAction,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
@@ -24,17 +37,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { InstitutionFilter } from "@/components/institution-filter";
 import { AppNav } from "@/components/app-nav";
 import { Download, Star, X } from "lucide-react";
-import { categoriesQuery, templatesInfiniteQuery } from "@/lib/api";
+import { categoriesQuery, languagesQuery, templatesInfiniteQuery } from "@/lib/api";
 import { pageMeta, siteUrl } from "@/lib/site-metadata";
-import { downloadsLabel, starsLabel } from "@/lib/template-labels";
+import { downloadsLabel, languageLabel, starsLabel } from "@/lib/template-labels";
 import { runtimeConfigFromContext, useRuntimeConfig } from "@/lib/runtime-config";
 
+// Router search values are JSON, so "?q=2025" arrives as a number.
+const searchText = z.coerce.string().trim().optional().catch(undefined);
+
+// Everything optional, so the plain page keeps the plain address "/templates".
 const searchSchema = z.object({
-  q: z.string().optional(),
-  category: z.string().optional(),
-  sort: z.enum(TEMPLATE_SORTS).default("downloads"),
+  q: searchText,
+  category: searchText,
+  language: searchText,
+  institution: searchText,
+  sort: z.enum(TEMPLATE_SORTS).optional().catch(undefined),
 });
 
 type SearchParams = z.infer<typeof searchSchema>;
@@ -46,6 +66,7 @@ export const Route = createFileRoute("/templates/")({
     const runtimeConfig = runtimeConfigFromContext(context);
     return Promise.all([
       context.queryClient.ensureQueryData(categoriesQuery(runtimeConfig)),
+      context.queryClient.ensureQueryData(languagesQuery(runtimeConfig)),
       context.queryClient.prefetchInfiniteQuery(templatesInfiniteQuery(runtimeConfig, deps)),
     ]);
   },
@@ -67,21 +88,115 @@ export const Route = createFileRoute("/templates/")({
   component: TemplatesBrowsePage,
 });
 
-const SORT_OPTIONS: Array<{ value: SearchParams["sort"]; label: string }> = [
+type SortValue = NonNullable<SearchParams["sort"]>;
+
+const DEFAULT_SORT: SortValue = "recommended";
+
+const SORT_OPTIONS: Array<{ value: SortValue; label: string }> = [
+  { value: "recommended", label: "Recommended" },
   { value: "downloads", label: "Most downloaded" },
   { value: "weekly_downloads", label: "Trending" },
   { value: "stars", label: "Most starred" },
   { value: "newest", label: "Newest" },
 ];
 
-const ALL_CATEGORIES_VALUE = "__all_categories__";
+const ALL_VALUE = "__all__";
 
-function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
+/** The label is for screen readers only on small screens, where the value says enough. */
+function FilterField({
+  id,
+  label,
+  children,
+}: {
+  id: string;
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
-    <Field>
-      <FieldLabel>{label}</FieldLabel>
+    <Field className="min-w-0">
+      <FieldLabel htmlFor={id} className="max-lg:sr-only">
+        {label}
+      </FieldLabel>
       {children}
     </Field>
+  );
+}
+
+function FilterSelect({
+  id,
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <FilterField id={id} label={label}>
+      <Select value={value} onValueChange={(next) => next && onChange(next)}>
+        <SelectTrigger id={id} className="w-full min-w-0 max-lg:h-9! max-lg:text-sm">
+          <SelectValue>
+            {options.find((option) => option.value === value)?.label ?? value}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent align="end" alignItemWithTrigger={false}>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </FilterField>
+  );
+}
+
+/** The box answers at once; the address and the request follow when typing pauses. */
+function SearchBox({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [text, setText] = useState(value);
+  const applied = useRef(value);
+  const apply = useRef(onChange);
+  apply.current = onChange;
+
+  // The address changed from elsewhere, such as Back or "Clear filters".
+  useEffect(() => {
+    if (value === applied.current) return;
+    applied.current = value;
+    setText(value);
+  }, [value]);
+
+  useEffect(() => {
+    const next = text.trim();
+    if (next === applied.current) return;
+    const timer = setTimeout(() => {
+      applied.current = next;
+      apply.current(next);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [text]);
+
+  return (
+    <InputGroup className="mt-4 h-9 sm:mt-5">
+      <InputGroupInput
+        type="search"
+        aria-label="Search templates"
+        placeholder="Search by title, university or publisher, e.g. KTH thesis"
+        className="[&::-webkit-search-cancel-button]:hidden"
+        value={text}
+        onChange={(event: React.ChangeEvent<HTMLInputElement>) => setText(event.target.value)}
+      />
+      {text && (
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton aria-label="Clear search" onClick={() => setText("")} size="icon-xs">
+            <X />
+          </InputGroupButton>
+        </InputGroupAddon>
+      )}
+    </InputGroup>
   );
 }
 
@@ -111,8 +226,16 @@ function TemplatesBrowsePage() {
   const categoryList = allCategories.filter(
     (category) => category.templateCount > 0 || category.slug === search.category,
   );
-  const { data, error, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, status } =
-    useInfiniteQuery(templatesInfiniteQuery(runtimeConfig, search));
+  const {
+    data,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isFetchingNextPage,
+    isPlaceholderData,
+    status,
+  } = useInfiniteQuery(templatesInfiniteQuery(runtimeConfig, search));
 
   const { ref: sentinelRef } = useInView({
     rootMargin: "300px",
@@ -123,18 +246,21 @@ function TemplatesBrowsePage() {
     },
   });
 
-  const hasActiveFilters = !!(search.q || search.category);
-  const selectedSortLabel = SORT_OPTIONS.find((option) => option.value === search.sort)?.label;
-  const selectedCategoryLabel = search.category
-    ? categoryList.find((category) => category.slug === search.category)?.label
-    : "All categories";
+  const { data: languages } = useSuspenseQuery(languagesQuery(runtimeConfig));
+  const hasActiveFilters = !!(search.q || search.category || search.language || search.institution);
+  const sort = search.sort ?? DEFAULT_SORT;
+  const total = data?.pages[0]?.total;
 
-  function clearAll() {
-    navigate({ search: { sort: search.sort } as SearchParams });
+  function setFilters(change: Partial<SearchParams>, options: { replace?: boolean } = {}) {
+    void navigate({
+      search: (previous) => ({ ...previous, ...change }),
+      replace: options.replace ?? false,
+      resetScroll: false,
+    });
   }
 
-  function goToSearch(nextSearch: SearchParams) {
-    void navigate({ search: nextSearch });
+  function clearAll() {
+    void navigate({ search: { sort: search.sort } });
   }
 
   return (
@@ -142,87 +268,82 @@ function TemplatesBrowsePage() {
       <AppNav activePath="templates" />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_220px] lg:items-start lg:gap-8">
-          <section className="min-w-0">
-            <div>
-              <h1 className="text-xl font-bold text-foreground sm:text-2xl">Browse templates</h1>
-            </div>
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_220px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-foreground sm:text-2xl">Browse templates</h1>
+            <SearchBox
+              value={search.q ?? ""}
+              onChange={(q) => setFilters({ q: q || undefined }, { replace: true })}
+            />
+          </div>
 
-            <InputGroup className="mt-4 sm:mt-5">
-              <InputGroupInput
-                type="search"
-                placeholder="Search templates..."
-                value={search.q ?? ""}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                  void navigate({ search: { ...search, q: e.target.value || undefined } });
-                }}
+          <aside
+            aria-label="Filters"
+            className="mt-3 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:border-l lg:pl-4"
+          >
+            <FieldGroup className="grid grid-cols-2 gap-2 lg:flex lg:gap-3">
+              <FilterSelect
+                id="filter-sort"
+                label="Sort"
+                value={sort}
+                options={SORT_OPTIONS}
+                onChange={(value) =>
+                  setFilters({ sort: value === DEFAULT_SORT ? undefined : (value as SortValue) })
+                }
               />
-              {search.q && (
-                <InputGroupAddon align="inline-end">
-                  <InputGroupButton
-                    aria-label="Clear search"
-                    onClick={() => goToSearch({ ...search, q: undefined })}
-                    size="icon-xs"
-                  >
-                    <X />
-                  </InputGroupButton>
-                </InputGroupAddon>
-              )}
-            </InputGroup>
-
-            <div className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 lg:hidden">
-              <Select
-                value={search.sort}
-                onValueChange={(v) => {
-                  if (!v) return;
-                  goToSearch({ ...search, sort: v as SearchParams["sort"] });
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue>{selectedSortLabel}</SelectValue>
-                </SelectTrigger>
-                <SelectContent align="start" alignItemWithTrigger={false}>
-                  {SORT_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
               {categoryList.length > 0 && (
-                <Select
-                  value={search.category ?? ALL_CATEGORIES_VALUE}
-                  onValueChange={(value) => {
-                    if (!value) return;
-                    goToSearch({
-                      ...search,
-                      category: value === ALL_CATEGORIES_VALUE ? undefined : value,
-                    });
-                  }}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue>{selectedCategoryLabel}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent align="end" alignItemWithTrigger={false}>
-                    <SelectItem value={ALL_CATEGORIES_VALUE}>All categories</SelectItem>
-                    {categoryList.map((cat) => (
-                      <SelectItem key={cat.slug} value={cat.slug}>
-                        {cat.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <FilterSelect
+                  id="filter-category"
+                  label="Category"
+                  value={search.category ?? ALL_VALUE}
+                  options={[
+                    { value: ALL_VALUE, label: "All categories" },
+                    ...categoryList.map((category) => ({
+                      value: category.slug,
+                      label: category.label,
+                    })),
+                  ]}
+                  onChange={(value) =>
+                    setFilters({ category: value === ALL_VALUE ? undefined : value })
+                  }
+                />
               )}
+              {languages.length > 0 && (
+                <FilterSelect
+                  id="filter-language"
+                  label="Language"
+                  value={search.language ?? ALL_VALUE}
+                  options={[
+                    { value: ALL_VALUE, label: "All languages" },
+                    ...languages.map(({ language, templateCount }) => ({
+                      value: language,
+                      label: `${languageLabel(language)} (${templateCount.toLocaleString("en")})`,
+                    })),
+                  ]}
+                  onChange={(value) =>
+                    setFilters({ language: value === ALL_VALUE ? undefined : value })
+                  }
+                />
+              )}
+              <FilterField id="filter-institution" label="University or publisher">
+                <InstitutionFilter
+                  id="filter-institution"
+                  value={search.institution}
+                  onChange={(institution) => setFilters({ institution })}
+                />
+              </FilterField>
+            </FieldGroup>
+          </aside>
 
+          <section aria-label="Templates" className="min-w-0">
+            <div className="mt-3 flex min-h-6 items-center justify-between gap-3">
+              <p role="status" className="text-xs text-muted-foreground">
+                {total == null
+                  ? ""
+                  : `${total.toLocaleString("en")} ${total === 1 ? "template" : "templates"}`}
+              </p>
               {hasActiveFilters && (
-                <Button
-                  type="button"
-                  onClick={clearAll}
-                  variant="ghost"
-                  size="xs"
-                  className="col-span-2 justify-self-start"
-                >
+                <Button type="button" onClick={clearAll} variant="ghost" size="xs">
                   Clear filters
                 </Button>
               )}
@@ -237,7 +358,10 @@ function TemplatesBrowsePage() {
 
             {status !== "error" && (
               <>
-                <div className="mt-4 grid auto-rows-fr gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+                <div
+                  aria-busy={isPlaceholderData || undefined}
+                  className="mt-3 grid auto-rows-fr gap-3 transition-opacity aria-busy:opacity-60 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3"
+                >
                   {status === "pending"
                     ? Array.from({ length: 6 }).map((_, i) => <TemplateCardSkeleton key={i} />)
                     : data.pages.map((page) => (
@@ -257,6 +381,11 @@ function TemplatesBrowsePage() {
                                   <CardTitle className="line-clamp-3 group-hover:text-primary max-sm:text-sm">
                                     {tmpl.title}
                                   </CardTitle>
+                                  {tmpl.institution && (
+                                    <CardDescription className="line-clamp-1">
+                                      {tmpl.institution}
+                                    </CardDescription>
+                                  )}
                                   {tmpl.isVerified && (
                                     <CardAction>
                                       <Badge variant="secondary">verified</Badge>
@@ -267,7 +396,9 @@ function TemplatesBrowsePage() {
                                   <div className="flex h-48 w-full items-center justify-center overflow-hidden bg-background max-sm:h-64 sm:h-60 lg:h-72 xl:h-80">
                                     <img
                                       src={tmpl.thumbnailUrl}
-                                      alt={`${tmpl.title} preview`}
+                                      alt=""
+                                      loading="lazy"
+                                      decoding="async"
                                       className="h-full w-auto max-w-full object-contain shadow-sm"
                                     />
                                   </div>
@@ -300,6 +431,11 @@ function TemplatesBrowsePage() {
                     <Empty className="mt-20 border-0">
                       <EmptyHeader>
                         <EmptyTitle>No templates found</EmptyTitle>
+                        {search.q && (
+                          <EmptyDescription>
+                            Every word has to match. Try fewer words or another spelling.
+                          </EmptyDescription>
+                        )}
                       </EmptyHeader>
                       {hasActiveFilters && (
                         <EmptyContent>
@@ -323,68 +459,6 @@ function TemplatesBrowsePage() {
               </>
             )}
           </section>
-
-          <aside className="hidden lg:sticky lg:top-20 lg:block">
-            <div className="rounded-md border p-3 lg:border-y-0 lg:border-l lg:border-r-0 lg:bg-transparent lg:p-0 lg:pl-4">
-              {hasActiveFilters && (
-                <div className="mb-4 flex items-center justify-end">
-                  <Button type="button" onClick={clearAll} variant="ghost" size="xs">
-                    Clear
-                  </Button>
-                </div>
-              )}
-
-              <FieldGroup className="gap-3">
-                <FilterField label="Sort">
-                  <Select
-                    value={search.sort}
-                    onValueChange={(v) => {
-                      if (!v) return;
-                      goToSearch({ ...search, sort: v as SearchParams["sort"] });
-                    }}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue>{selectedSortLabel}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent align="end" alignItemWithTrigger={false}>
-                      {SORT_OPTIONS.map((o) => (
-                        <SelectItem key={o.value} value={o.value}>
-                          {o.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FilterField>
-
-                {categoryList.length > 0 && (
-                  <FilterField label="Category">
-                    <Select
-                      value={search.category ?? ALL_CATEGORIES_VALUE}
-                      onValueChange={(value) => {
-                        if (!value) return;
-                        goToSearch({
-                          ...search,
-                          category: value === ALL_CATEGORIES_VALUE ? undefined : value,
-                        });
-                      }}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue>{selectedCategoryLabel}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent align="end" alignItemWithTrigger={false}>
-                        <SelectItem value={ALL_CATEGORIES_VALUE}>All categories</SelectItem>
-                        {categoryList.map((cat) => (
-                          <SelectItem key={cat.slug} value={cat.slug}>
-                            {cat.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FilterField>
-                )}
-              </FieldGroup>
-            </div>
-          </aside>
         </div>
       </main>
     </div>

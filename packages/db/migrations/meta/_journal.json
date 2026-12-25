@@ -29,6 +29,13 @@
       "when": 1796320588564,
       "tag": "0003_template_version_engine",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798212119018,
+      "tag": "0004_template_discovery",
+      "breakpoints": true
     }
   ]
 }

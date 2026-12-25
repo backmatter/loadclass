@@ -12,6 +12,17 @@ export function starsLabel(count: number): string {
   return counted(count, "star", "stars");
 }
 
+const languageNames = new Intl.DisplayNames(["en"], { type: "language", fallback: "code" });
+
+/** "sv" → "Swedish"; an unknown code is shown as it is. */
+export function languageLabel(code: string): string {
+  try {
+    return languageNames.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 const ENGINE_LABELS: Record<LatexEngine, string> = {
   pdflatex: "pdfLaTeX",
   xelatex: "XeLaTeX",

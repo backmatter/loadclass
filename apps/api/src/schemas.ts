@@ -7,6 +7,8 @@ import {
   DownloadStatsResponse as ContractDownloadStatsResponse,
   DownloadUrlResponse as ContractDownloadUrlResponse,
   ErrorResponse as ContractErrorResponse,
+  InstitutionSummary as ContractInstitutionSummary,
+  LanguageSummary as ContractLanguageSummary,
   ListTemplatesResponse as ContractListTemplatesResponse,
   OrganizationMember as ContractOrganizationMember,
   OrganizationProfile as ContractOrganizationProfile,
@@ -16,6 +18,7 @@ import {
   RegistryInfo as ContractRegistryInfo,
   TEMPLATE_SORTS,
   TemplateDetail as ContractTemplateDetail,
+  TemplateIndexEntry as ContractTemplateIndexEntry,
   TemplateManifest as ContractTemplateManifest,
   TemplateSummary as ContractTemplateSummary,
   TemplateVerificationResponse as ContractTemplateVerificationResponse,
@@ -62,6 +65,9 @@ export const DownloadStatsResponse = ContractDownloadStatsResponse.meta({
   id: "DownloadStatsResponse",
 });
 export const Category = ContractCategory.meta({ id: "Category" });
+export const LanguageSummary = ContractLanguageSummary.meta({ id: "LanguageSummary" });
+export const InstitutionSummary = ContractInstitutionSummary.meta({ id: "InstitutionSummary" });
+export const TemplateIndexEntry = ContractTemplateIndexEntry.meta({ id: "TemplateIndexEntry" });
 export const UserProfile = ContractUserProfile.meta({ id: "UserProfile" });
 export const OrganizationMember = ContractOrganizationMember.meta({ id: "OrganizationMember" });
 export const OrganizationProfile = ContractOrganizationProfile.meta({ id: "OrganizationProfile" });
@@ -91,15 +97,33 @@ const VerifiedFilter = z
   );
 
 export const ListTemplatesQuery = PaginationQuery.extend({
-  q: z.string().optional().describe("Full-text search query"),
+  q: z
+    .string()
+    .max(200)
+    .optional()
+    .describe(
+      "Search words. Every word has to match, in any order, in the title, name, institution, author or description; words for a kind of document or a language match too. When nothing matches, small typos are corrected.",
+    ),
   category: z.string().optional(),
-  sort: z.enum(TEMPLATE_SORTS).default("downloads"),
+  language: z.string().optional().describe('ISO 639-1 code, e.g. "en"'),
+  institution: z.string().optional().describe("Exact name, as listed by /v1/institutions"),
+  sort: z
+    .enum(TEMPLATE_SORTS)
+    .default("recommended")
+    .describe("recommended: best matches first, or an editorial order without a search"),
   verified: VerifiedFilter,
 }).meta({ id: "ListTemplatesQuery" });
 
 export const ListCategoriesQuery = z
   .object({ verified: VerifiedFilter })
   .meta({ id: "ListCategoriesQuery" });
+
+export const ListInstitutionsQuery = z
+  .object({
+    q: z.string().max(200).optional().describe("Part of the name, or a short form such as KTH"),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+  })
+  .meta({ id: "ListInstitutionsQuery" });
 
 export const DistTagBody = z
   .object({

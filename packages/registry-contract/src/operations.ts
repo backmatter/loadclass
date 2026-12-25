@@ -1,4 +1,10 @@
-export const TEMPLATE_SORTS = ["weekly_downloads", "downloads", "stars", "newest"] as const;
+export const TEMPLATE_SORTS = [
+  "recommended",
+  "weekly_downloads",
+  "downloads",
+  "stars",
+  "newest",
+] as const;
 export type TemplateSort = (typeof TEMPLATE_SORTS)[number];
 
 export const DOWNLOAD_SOURCES = ["cli", "web", "api", "citet"] as const;
@@ -12,6 +18,10 @@ export interface TemplateSearchParams {
   sort?: TemplateSort;
   page?: number;
   perPage?: number;
+  /** ISO 639-1 code of the language a template is written in. */
+  language?: string;
+  /** Exact institution name, as listed by `/v1/institutions`. */
+  institution?: string;
   /** Only templates verified by the registry (directly or through their organization). */
   verified?: boolean;
 }
@@ -28,12 +38,30 @@ export function listTemplatesPath(search: TemplateSearchParams = {}): string {
   const params = new URLSearchParams();
   if (search.q) params.set("q", search.q);
   if (search.category) params.set("category", search.category);
+  if (search.language) params.set("language", search.language);
+  if (search.institution) params.set("institution", search.institution);
   if (search.sort) params.set("sort", search.sort);
   if (search.page != null) params.set("page", String(search.page));
   if (search.perPage != null) params.set("per_page", String(search.perPage));
   if (search.verified) params.set("verified", "true");
   const query = params.toString();
   return query ? `/v1/templates?${query}` : "/v1/templates";
+}
+
+export function languagesPath(): string {
+  return "/v1/languages";
+}
+
+export function institutionsPath(search: { q?: string; limit?: number } = {}): string {
+  const params = new URLSearchParams();
+  if (search.q) params.set("q", search.q);
+  if (search.limit != null) params.set("limit", String(search.limit));
+  const query = params.toString();
+  return query ? `/v1/institutions?${query}` : "/v1/institutions";
+}
+
+export function templateIndexPath(): string {
+  return "/v1/template-index";
 }
 
 export function manageableTemplatesPath(): string {

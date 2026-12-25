@@ -18,6 +18,10 @@ export const TemplateSummary = z.object({
   sourceUrl: z.string().nullable(),
   publisher: z.string().nullable(),
   category: z.string(),
+  /** ISO 639-1 code; registries before 1.2 do not send it. */
+  language: z.string().nullable().default(null),
+  /** University, publisher or other body the template is made for. */
+  institution: z.string().nullable().default(null),
   readme: z.string(),
   latestVersion: z.string().nullable(),
   ownerUserId: z.string().nullable(),
@@ -126,6 +130,21 @@ export const Category = z.object({
   templateCount: z.number(),
 });
 
+export const LanguageSummary = z.object({
+  language: z.string(),
+  templateCount: z.number(),
+});
+
+export const InstitutionSummary = z.object({
+  institution: z.string(),
+  templateCount: z.number(),
+});
+
+export const TemplateIndexEntry = z.object({
+  name: z.string(),
+  updatedAt: z.string(),
+});
+
 export const UserProfile = z.object({
   id: z.string(),
   name: z.string(),
@@ -209,6 +228,9 @@ export type DistTagResponse = z.infer<typeof DistTagResponse>;
 export type DownloadUrlResponse = z.infer<typeof DownloadUrlResponse>;
 export type DownloadStatsResponse = z.infer<typeof DownloadStatsResponse>;
 export type Category = z.infer<typeof Category>;
+export type LanguageSummary = z.infer<typeof LanguageSummary>;
+export type InstitutionSummary = z.infer<typeof InstitutionSummary>;
+export type TemplateIndexEntry = z.infer<typeof TemplateIndexEntry>;
 export type UserProfile = z.infer<typeof UserProfile>;
 export type OrganizationMember = z.infer<typeof OrganizationMember>;
 export type OrganizationProfile = z.infer<typeof OrganizationProfile>;

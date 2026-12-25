@@ -228,6 +228,8 @@ export async function publishTemplateVersion({
           sourceUrl: manifest.sourceUrl ?? null,
           publisher: manifest.publisher ?? null,
           category: manifest.category,
+          language: manifest.language ?? null,
+          institution: manifest.institution ?? null,
           readme: manifest.readme ?? "",
           ownerUserId: owner.ownerUserId,
           ownerOrgId: owner.ownerOrgId,
@@ -246,6 +248,8 @@ export async function publishTemplateVersion({
             description: manifest.description,
             license: manifest.license,
             category: manifest.category,
+            language: manifest.language ?? existingTemplate.language,
+            institution: manifest.institution ?? existingTemplate.institution,
           })
           .where(eq(templates.id, existingTemplate.id));
       }

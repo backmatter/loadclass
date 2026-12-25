@@ -12,6 +12,7 @@ import { auth } from "./auth.ts";
 import { templatesRouter } from "./routes/templates.ts";
 import { downloadsRouter } from "./routes/downloads.ts";
 import { categoriesRouter } from "./routes/categories.ts";
+import { institutionsRouter, languagesRouter, templateIndexRouter } from "./routes/discovery.ts";
 import { adminRouter } from "./routes/admin.ts";
 import { usersRouter } from "./routes/users.ts";
 import { orgsRouter } from "./routes/orgs.ts";
@@ -68,6 +69,9 @@ app.on(["GET", "POST"], "/api/auth/*", async (c) => {
 app.route("/v1/templates", templatesRouter);
 app.route("/v1/templates", downloadsRouter);
 app.route("/v1/categories", categoriesRouter);
+app.route("/v1/languages", languagesRouter);
+app.route("/v1/institutions", institutionsRouter);
+app.route("/v1/template-index", templateIndexRouter);
 app.route("/v1/admin", adminRouter);
 app.route("/v1/users", usersRouter);
 app.route("/v1/orgs", orgsRouter);
