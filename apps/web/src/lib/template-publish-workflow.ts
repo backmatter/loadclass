@@ -13,6 +13,8 @@ export interface PublishFormValues {
   description: string;
   license: string;
   category: string;
+  language: string;
+  institution: string;
   homepage: string;
   repository: string;
   main: string;
@@ -35,6 +37,8 @@ export const emptyPublishFormValues: PublishFormValues = {
   description: "",
   license: "MIT",
   category: "",
+  language: "",
+  institution: "",
   homepage: "",
   repository: "",
   main: "",
@@ -70,6 +74,8 @@ export async function detectTemplatePackageFields(file: File): Promise<Partial<P
     description: manifestString(manifest, "description"),
     license: manifestString(manifest, "license"),
     category: manifestString(manifest, "category"),
+    language: manifestString(manifest, "language"),
+    institution: manifestString(manifest, "institution"),
     homepage: manifestString(manifest, "homepage"),
     repository: inspection.repository,
     main: inspection.main,
@@ -109,6 +115,8 @@ export function buildTemplateManifest(form: PublishFormValues) {
       .filter(Boolean),
   };
 
+  if (form.language.trim()) manifestSource.language = form.language.trim().toLowerCase();
+  if (form.institution.trim()) manifestSource.institution = form.institution.trim();
   if (form.homepage.trim()) manifestSource.homepage = form.homepage.trim();
   if (form.repository.trim()) manifestSource.repository = form.repository.trim();
   if (form.title.trim()) manifestSource.title = form.title.trim();

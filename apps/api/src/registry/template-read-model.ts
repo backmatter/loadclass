@@ -1,4 +1,8 @@
-import { normalizeLatexEngine, templateThumbnailPath } from "@loadclass/registry-contract";
+import {
+  normalizeLatexEngine,
+  templateThumbnailPath,
+  type TemplateSort,
+} from "@loadclass/registry-contract";
 import {
   categories,
   db,
@@ -9,7 +13,7 @@ import {
   templates,
   user as userTable,
 } from "@loadclass/db";
-import { and, asc, desc, eq, exists, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import { RegistryError } from "./errors.ts";
 import {
   canManageTemplate,
@@ -18,6 +22,12 @@ import {
   type TemplateManagementScope,
   type TemplateRow,
 } from "./ownership.ts";
+import {
+  correctedQuery,
+  institutionTextCondition,
+  templateTextSearch,
+  type TemplateTextSearch,
+} from "./template-search.ts";
 import { fetchUpstreamTemplateDetail } from "./upstream.ts";
 
 type TemplateVersionRow = typeof templateVersions.$inferSelect;
@@ -30,11 +40,11 @@ function publicThumbnailUrl(row: TemplateRow): string | null {
   return row.thumbnailUrl;
 }
 
-export type TemplateSort = "weekly_downloads" | "downloads" | "stars" | "newest";
-
 export interface TemplateSearch {
   q: string | undefined;
   category: string | undefined;
+  language?: string | undefined;
+  institution?: string | undefined;
   sort: TemplateSort;
   page: number;
   perPage: number;
@@ -59,6 +69,8 @@ export function toTemplateSummary(row: TemplateRow, verification: { orgVerified?
     sourceUrl: row.sourceUrl,
     publisher: row.publisher,
     category: row.category,
+    language: row.language,
+    institution: row.institution,
     readme: row.readme,
     thumbnailUrl: publicThumbnailUrl(row),
     ownerUserId: row.ownerUserId,
@@ -108,50 +120,64 @@ export function verifiedTemplateCondition(): SQL {
   )})`;
 }
 
-export function templateSearchConditions(
-  search: Pick<TemplateSearch, "q" | "category" | "verified">,
+export function templateFilterConditions(
+  search: Partial<Pick<TemplateSearch, "category" | "language" | "institution" | "verified">>,
 ): SQL[] {
   const conditions: SQL[] = [];
-
-  if (search.q) {
-    const searchCondition = or(
-      ilike(templates.name, `%${search.q}%`),
-      ilike(templates.title, `%${search.q}%`),
-      ilike(templates.description, `%${search.q}%`),
-    );
-    if (searchCondition) conditions.push(searchCondition);
-  }
   if (search.category) conditions.push(eq(templates.category, search.category));
+  if (search.language) conditions.push(eq(templates.language, search.language));
+  if (search.institution) conditions.push(eq(templates.institution, search.institution));
   if (search.verified) conditions.push(verifiedTemplateCondition());
-
   return conditions;
 }
 
 /**
  * Sort order for a template listing. Counters tie often (a new catalogue is all
- * zeros), so the unique name breaks ties and pages never overlap or skip rows.
+ * zeros), so ties go to the better match, then to the editorial order, and the
+ * unique name comes last so that pages never overlap or skip rows.
  */
-export function templateSortOrder(sort: TemplateSort): SQL[] {
-  const primary =
+export function templateSortOrder(sort: TemplateSort, score?: SQL): SQL[] {
+  const match = score ? [desc(score)] : [];
+  const byName = asc(templates.name);
+  const byCuration = desc(templates.curationRank);
+  const byDownloads = desc(templates.downloadCount);
+  if (sort === "newest") return [desc(templates.createdAt), byName];
+  if (sort === "recommended")
+    return [asc(templates.isDeprecated), ...match, byCuration, byDownloads, byName];
+  const counter =
     sort === "weekly_downloads"
       ? desc(templates.weeklyDownloads)
-      : sort === "downloads"
-        ? desc(templates.downloadCount)
-        : sort === "stars"
-          ? desc(templates.starCount)
-          : desc(templates.createdAt);
-  return [primary, asc(templates.name)];
+      : sort === "stars"
+        ? desc(templates.starCount)
+        : byDownloads;
+  return [counter, ...match, byCuration, byName];
 }
 
-export async function listTemplatesPage(search: TemplateSearch) {
-  const conditions = templateSearchConditions(search);
-  const where = conditions.length ? and(...conditions) : undefined;
+/** Search text the way the `search_*` columns store it. */
+async function normalizedSearchText(value: string | undefined): Promise<string> {
+  if (!value?.trim()) return "";
+  const result = await db.execute<{ text: string }>(
+    sql`select loadclass_search_text(${value}) as text`,
+  );
+  return result.rows[0]?.text ?? "";
+}
+
+/** Every word of the titles and institutions, with the number of templates that use it. */
+async function searchVocabulary() {
+  const result = await db.execute<{ word: string; count: number }>(
+    sql`select word, count(*)::int as count from ${templates}, unnest(string_to_array(btrim(${templates.searchTitle} || ${templates.searchInstitution}), ' ')) as word where word <> '' group by word`,
+  );
+  return result.rows;
+}
+
+async function templateRowsPage(search: TemplateSearch, text: TemplateTextSearch | null) {
+  const where = and(text?.condition, ...templateFilterConditions(search));
   const [rows, countRows] = await Promise.all([
     db
       .select()
       .from(templates)
       .where(where)
-      .orderBy(...templateSortOrder(search.sort))
+      .orderBy(...templateSortOrder(search.sort, text?.score))
       .limit(search.perPage)
       .offset((search.page - 1) * search.perPage),
     db
@@ -159,7 +185,22 @@ export async function listTemplatesPage(search: TemplateSearch) {
       .from(templates)
       .where(where),
   ]);
+  return { rows, total: Number(countRows[0]?.count ?? 0) };
+}
 
+export async function listTemplatesPage(search: TemplateSearch) {
+  const query = await normalizedSearchText(search.q);
+  // A query of punctuation only has no words, so it cannot match anything.
+  const unsearchable = Boolean(search.q?.trim()) && !query.trim();
+  let result = unsearchable
+    ? { rows: [], total: 0 }
+    : await templateRowsPage(search, templateTextSearch(query));
+  if (result.total === 0 && query.trim()) {
+    const corrected = correctedQuery(query, await searchVocabulary());
+    if (corrected) result = await templateRowsPage(search, templateTextSearch(corrected));
+  }
+
+  const { rows, total } = result;
   const orgVerification = await getOrganizationVerification(rows);
 
   return {
@@ -168,10 +209,47 @@ export async function listTemplatesPage(search: TemplateSearch) {
         orgVerified: row.ownerOrgId ? (orgVerification.get(row.ownerOrgId) ?? false) : false,
       }),
     ),
-    total: Number(countRows[0]?.count ?? 0),
+    total,
     page: search.page,
     perPage: search.perPage,
   };
+}
+
+export async function listLanguageSummaries() {
+  const templateCount = sql<number>`count(*)::int`;
+  const rows = await db
+    .select({ language: templates.language, templateCount })
+    .from(templates)
+    .where(isNotNull(templates.language))
+    .groupBy(templates.language)
+    .orderBy(desc(templateCount), asc(templates.language));
+  return rows.map((row) => ({ language: row.language!, templateCount: Number(row.templateCount) }));
+}
+
+export async function listInstitutionSummaries(search: { q?: string | undefined; limit: number }) {
+  const query = await normalizedSearchText(search.q);
+  if (search.q?.trim() && !query.trim()) return [];
+  const templateCount = sql<number>`count(*)::int`;
+  const rows = await db
+    .select({ institution: templates.institution, templateCount })
+    .from(templates)
+    .where(and(isNotNull(templates.institution), institutionTextCondition(query)))
+    .groupBy(templates.institution)
+    .orderBy(desc(templateCount), asc(templates.institution))
+    .limit(search.limit);
+  return rows.map((row) => ({
+    institution: row.institution!,
+    templateCount: Number(row.templateCount),
+  }));
+}
+
+/** Every template with its last change, for sitemaps and mirrors. */
+export async function listTemplateIndex() {
+  const rows = await db
+    .select({ name: templates.name, updatedAt: templates.updatedAt })
+    .from(templates)
+    .orderBy(asc(templates.name));
+  return rows.map((row) => ({ name: row.name, updatedAt: row.updatedAt.toISOString() }));
 }
 
 async function getOrganizationVerification(rows: TemplateRow[]) {

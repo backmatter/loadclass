@@ -1,9 +1,10 @@
-import { listTemplatesPath, type ListTemplatesResponse } from "@loadclass/registry-contract";
+import { templateIndexPath, type TemplateIndexEntry } from "@loadclass/registry-contract";
 import { createFileRoute } from "@tanstack/react-router";
 import { absoluteUrl, templateWebPath } from "@/lib/site-metadata";
 import { internalApiUrl } from "@/lib/runtime-config";
 
-const MAX_TEMPLATE_SITEMAP_ENTRIES = 500;
+// The sitemap protocol allows 50,000 addresses in one file.
+const MAX_SITEMAP_ENTRIES = 50_000;
 
 interface SitemapEntry {
   path: string;
@@ -41,31 +42,16 @@ function sitemapXml(entries: SitemapEntry[]): string {
 }
 
 async function fetchTemplateEntries(): Promise<SitemapEntry[]> {
-  const entries: SitemapEntry[] = [];
-  let page = 1;
-  let total = Number.POSITIVE_INFINITY;
+  const response = await fetch(`${internalApiUrl()}${templateIndexPath()}`);
+  if (!response.ok) throw new Error(`Failed to load templates for sitemap: ${response.status}`);
 
-  while (entries.length < Math.min(total, MAX_TEMPLATE_SITEMAP_ENTRIES)) {
-    const path = listTemplatesPath({ sort: "downloads", page, perPage: 100 });
-    const response = await fetch(`${internalApiUrl()}${path}`);
-    if (!response.ok) throw new Error(`Failed to load templates for sitemap: ${response.status}`);
-
-    const data = (await response.json()) as ListTemplatesResponse;
-    total = data.total;
-    entries.push(
-      ...data.templates.map((template) => ({
-        path: templateWebPath(template.name),
-        lastmod: template.updatedAt,
-        changefreq: "weekly" as const,
-        priority: "0.8",
-      })),
-    );
-
-    if (data.templates.length === 0 || entries.length >= total) break;
-    page += 1;
-  }
-
-  return entries.slice(0, MAX_TEMPLATE_SITEMAP_ENTRIES);
+  const templates = (await response.json()) as TemplateIndexEntry[];
+  return templates.map((template) => ({
+    path: templateWebPath(template.name),
+    lastmod: template.updatedAt,
+    changefreq: "weekly" as const,
+    priority: "0.8",
+  }));
 }
 
 export const Route = createFileRoute("/sitemap.xml")({
@@ -78,8 +64,15 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/docs", changefreq: "monthly", priority: "0.5" },
         ];
 
-        const templateEntries = await fetchTemplateEntries().catch(() => []);
-        return new Response(sitemapXml([...staticEntries, ...templateEntries]), {
+        // An error, not a short sitemap: search engines then keep the last good one.
+        const templateEntries = await fetchTemplateEntries().catch((error: unknown) => {
+          console.error("[sitemap]", error);
+          return null;
+        });
+        if (!templateEntries) return new Response("Sitemap unavailable", { status: 503 });
+
+        const entries = [...staticEntries, ...templateEntries].slice(0, MAX_SITEMAP_ENTRIES);
+        return new Response(sitemapXml(entries), {
           headers: {
             "content-type": "application/xml; charset=utf-8",
             "cache-control": "public, max-age=3600",

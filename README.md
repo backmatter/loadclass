@@ -123,6 +123,22 @@ Anyone with a verified email address can publish while `ALLOW_PUBLISHING=true`. 
 templates (or whole organizations) as verified; clients that should only show reviewed templates
 ask for them with `GET /v1/templates?verified=true` and `GET /v1/categories?verified=true`.
 
+## Finding templates
+
+`GET /v1/templates` searches and filters:
+
+- `q`: every word has to match, in any order, in the title, name, institution, author or
+  description. Accents are ignored, words such as "thesis", "slides" or "German" also match the
+  category or language, and small typos are corrected when nothing matches.
+- `category`, `language` (ISO 639-1 code), `institution` (exact name) and `verified=true`.
+- `sort`: `recommended` (the default: best matches first, then the registry's editorial order),
+  `downloads`, `weekly_downloads`, `stars` or `newest`.
+
+`GET /v1/languages` and `GET /v1/institutions?q=` list the filter values, and
+`GET /v1/template-index` lists every template name with its last change (used by the sitemap).
+
+A template states its `language` and `institution` in `loadclass.json`; both are optional.
+
 ## Metadata backfill
 
 Each published version records the LaTeX engine that built its preview (`versions[].engine`), and
@@ -135,6 +151,15 @@ docker compose exec api node src/maintenance/backfill-template-metadata.ts --app
 ```
 
 `--verify-owner <userId>` also marks every template of a curated import account as verified.
+
+Language, institution, other spellings of the institution and the editorial order
+(`curationRank`, higher first; never shown as a rating) can be set for existing templates from a
+JSON file. The format is described at the top of the script; `-` reads standard input:
+
+```bash
+docker compose exec -T api node src/maintenance/import-template-metadata.ts - < metadata.json
+docker compose exec -T api node src/maintenance/import-template-metadata.ts - --apply < metadata.json
+```
 
 ## Tests
 

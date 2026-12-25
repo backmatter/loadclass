@@ -1,4 +1,4 @@
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { notFound } from "@tanstack/react-router";
 import {
   adminOrganizationVerificationPath,
@@ -6,6 +6,8 @@ import {
   adminTemplateVerificationPath,
   adminTemplatesPath,
   categoriesPath,
+  institutionsPath,
+  languagesPath,
   listTemplatesPath,
   manageableTemplatesPath,
   organizationProfilePath,
@@ -20,6 +22,8 @@ import {
   AdminOrganizationsResponse,
   AdminTemplatesResponse,
   Category,
+  InstitutionSummary,
+  LanguageSummary,
   ListTemplatesResponse,
   OrganizationMember,
   OrganizationProfile,
@@ -40,7 +44,9 @@ export const PER_PAGE = 24;
 export interface TemplateSearch {
   q?: string;
   category?: string;
-  sort: TemplateSort;
+  language?: string;
+  institution?: string;
+  sort?: TemplateSort;
 }
 
 export type TemplatesPage = ListTemplatesResponse;
@@ -209,6 +215,8 @@ export function templatesInfiniteQuery(
         listTemplatesPath({ ...search, page: pageParam, perPage: PER_PAGE }),
       ).then((page) => normalizeTemplatesPage(config, page)),
     initialPageParam: 1,
+    // Typing and filtering keep the old results on screen until the new ones arrive.
+    placeholderData: keepPreviousData,
     staleTime: 30 * 1000,
     getNextPageParam: (lastPage, _allPages, lastPageParam) => {
       const loaded = lastPageParam * lastPage.perPage;
@@ -221,6 +229,22 @@ export function categoriesQuery(config: Pick<RuntimePublicConfig, "apiUrl">) {
   return queryOptions({
     queryKey: ["categories", config.apiUrl],
     queryFn: () => apiFetch<Category[]>(config, categoriesPath()),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function languagesQuery(config: Pick<RuntimePublicConfig, "apiUrl">) {
+  return queryOptions({
+    queryKey: ["languages", config.apiUrl],
+    queryFn: () => apiFetch<LanguageSummary[]>(config, languagesPath()),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function institutionsQuery(config: Pick<RuntimePublicConfig, "apiUrl">, q: string) {
+  return queryOptions({
+    queryKey: ["institutions", config.apiUrl, q],
+    queryFn: () => apiFetch<InstitutionSummary[]>(config, institutionsPath({ q })),
     staleTime: 5 * 60 * 1000,
   });
 }

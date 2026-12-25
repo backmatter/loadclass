@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import Markdown from "react-markdown";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +15,7 @@ import { TemplateVersionHistory } from "@/components/template-version-history";
 import { type AuthSession } from "@/lib/auth-client";
 import type { TemplateDetail } from "@/lib/api";
 import { TemplateDetailWorkflowProvider } from "@/lib/template-detail-workflow";
-import { engineLabel, linkHost } from "@/lib/template-labels";
+import { engineLabel, languageLabel, linkHost } from "@/lib/template-labels";
 
 interface TemplateDetailViewProps {
   tmpl: TemplateDetail;
@@ -30,6 +31,26 @@ function TemplateAttribution({ tmpl }: { tmpl: TemplateDetail }) {
 
   return (
     <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+      {tmpl.institution && (
+        <div className="flex min-w-0 gap-1.5">
+          <dt className="shrink-0 text-muted-foreground">Made for</dt>
+          <dd className="min-w-0 break-words">
+            <Link
+              to="/templates"
+              search={{ institution: tmpl.institution }}
+              className="text-primary hover:underline"
+            >
+              {tmpl.institution}
+            </Link>
+          </dd>
+        </div>
+      )}
+      {tmpl.language && (
+        <div className="flex min-w-0 gap-1.5">
+          <dt className="text-muted-foreground">Language</dt>
+          <dd className="text-foreground">{languageLabel(tmpl.language)}</dd>
+        </div>
+      )}
       {tmpl.publisher && (
         <div className="flex min-w-0 gap-1.5">
           <dt className="text-muted-foreground">Author</dt>

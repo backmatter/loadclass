@@ -33,6 +33,7 @@ export const Route = createFileRoute("/templates/$name")({
             image: loaderData.thumbnailUrl ?? absoluteUrl("/og-image.png"),
             license: loaderData.license,
             isAccessibleForFree: true,
+            inLanguage: loaderData.language ?? undefined,
             datePublished: loaderData.createdAt,
             dateModified: loaderData.updatedAt,
             keywords: ["LaTeX", "LaTeX template", loaderData.category],
