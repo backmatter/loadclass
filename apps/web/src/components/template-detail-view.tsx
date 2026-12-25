@@ -135,15 +135,6 @@ export function TemplateDetailView({ tmpl, session, onLoginRequired }: TemplateD
                 onLoginRequired={onLoginRequired}
               />
 
-              {tmpl.readme && (
-                <section aria-label="Template instructions" className="mt-6 space-y-3">
-                  <h2 className="text-sm font-semibold">Using this template</h2>
-                  <div className="prose prose-sm max-w-none break-words dark:prose-invert">
-                    <Markdown>{tmpl.readme}</Markdown>
-                  </div>
-                </section>
-              )}
-
               {tmpl.thumbnailUrl && (
                 <button
                   type="button"
@@ -157,6 +148,15 @@ export function TemplateDetailView({ tmpl, session, onLoginRequired }: TemplateD
                   />
                   <span className="sr-only">Open larger preview</span>
                 </button>
+              )}
+
+              {tmpl.readme && (
+                <section aria-label="Template instructions" className="mt-6 space-y-3">
+                  <h2 className="text-sm font-semibold">Using this template</h2>
+                  <div className="prose prose-sm max-w-none break-words dark:prose-invert">
+                    <Markdown>{tmpl.readme}</Markdown>
+                  </div>
+                </section>
               )}
 
               <TemplateVersionHistory tmpl={tmpl} canManage={tmpl.canManage} />

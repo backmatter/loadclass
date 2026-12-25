@@ -1,5 +1,5 @@
 import { db, member, organization, templateMaintainers, templates } from "@loadclass/db";
-import { desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray, type SQL } from "drizzle-orm";
 import { RegistryError } from "./errors.ts";
 import type { RegistryStore } from "./store.ts";
 
@@ -131,18 +131,28 @@ export async function listManageableTemplates(
   return [...byId.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
-export async function listUserOwnedTemplates(userId: string): Promise<TemplateRow[]> {
-  return db
-    .select()
-    .from(templates)
-    .where(eq(templates.ownerUserId, userId))
-    .orderBy(desc(templates.downloadCount));
+const PROFILE_TEMPLATES = 100;
+
+/** The first templates of a profile page, in the registry's order, and how many there are. */
+async function listProfileTemplates(
+  owner: SQL,
+): Promise<{ rows: TemplateRow[]; templateCount: number }> {
+  const [rows, templateCount] = await Promise.all([
+    db
+      .select()
+      .from(templates)
+      .where(owner)
+      .orderBy(desc(templates.downloadCount), desc(templates.curationRank), asc(templates.name))
+      .limit(PROFILE_TEMPLATES),
+    db.$count(templates, owner),
+  ]);
+  return { rows, templateCount };
 }
 
-export async function listOrganizationTemplates(organizationId: string): Promise<TemplateRow[]> {
-  return db
-    .select()
-    .from(templates)
-    .where(eq(templates.ownerOrgId, organizationId))
-    .orderBy(desc(templates.downloadCount));
+export function listUserOwnedTemplates(userId: string) {
+  return listProfileTemplates(eq(templates.ownerUserId, userId));
+}
+
+export function listOrganizationTemplates(organizationId: string) {
+  return listProfileTemplates(eq(templates.ownerOrgId, organizationId));
 }

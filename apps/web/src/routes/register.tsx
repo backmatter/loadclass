@@ -60,7 +60,7 @@ function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-background p-6">
+    <main className="flex min-h-svh items-center justify-center bg-background p-6">
       <div className="w-full max-w-sm space-y-6">
         <Link
           to="/"
@@ -70,10 +70,12 @@ function RegisterPage() {
         </Link>
         <Card>
           <CardHeader>
-            <CardTitle>Create account</CardTitle>
+            <CardTitle>
+              <h1>Create account</h1>
+            </CardTitle>
             <CardDescription>
               Already have one?{" "}
-              <Link to="/login" className="text-primary hover:underline">
+              <Link to="/login" className="text-primary underline">
                 Sign in
               </Link>
             </CardDescription>
@@ -181,6 +183,6 @@ function RegisterPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

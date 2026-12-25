@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { readStorageObject } from "../storage.ts";
 import { RegistryError } from "./errors.ts";
+import { resizedThumbnail } from "./thumbnail-image.ts";
 import {
   assertCanManageTemplate,
   type TemplateManagementScope,
@@ -221,6 +222,7 @@ export async function setTemplateVerification(
 export async function readTemplateThumbnail(
   store: RegistryStore,
   templateName: string,
+  width?: number,
 ): Promise<{
   body: Buffer;
   contentType: string;
@@ -229,12 +231,18 @@ export async function readTemplateThumbnail(
   if (!tmpl.thumbnailUrl?.startsWith("s3://")) throw new RegistryError("Not found", 404);
 
   const key = tmpl.thumbnailUrl.slice("s3://".length);
-  const object = await readStorageObject(key);
-  if (!object.Body) throw new RegistryError("Not found", 404);
-
-  const bytes = await object.Body.transformToByteArray();
-  return {
-    body: Buffer.from(bytes),
-    contentType: object.ContentType ?? "application/octet-stream",
+  const load = async () => {
+    const object = await readStorageObject(key);
+    if (!object.Body) throw new RegistryError("Not found", 404);
+    return {
+      body: Buffer.from(await object.Body.transformToByteArray()),
+      contentType: object.ContentType ?? "application/octet-stream",
+    };
   };
+
+  if (width == null) return load();
+  // A new version can reuse the key only by changing the template's row.
+  const cacheKey = `${key}:${tmpl.updatedAt.getTime()}`;
+  const body = await resizedThumbnail(cacheKey, width, async () => (await load()).body);
+  return { body, contentType: "image/webp" };
 }

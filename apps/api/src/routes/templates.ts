@@ -14,6 +14,7 @@ import {
   PublishResponse,
   DistTagBody,
   DistTagResponse,
+  ThumbnailQuery,
   YankBody,
   DeprecateBody,
   ErrorResponse,
@@ -180,14 +181,16 @@ export const templatesRouter = new Hono()
       },
     }),
     zValidator("param", z.object({ name: z.string() })),
+    zValidator("query", ThumbnailQuery),
     async (c) => {
       const name = decodeRouteParam(c.req.valid("param").name);
+      const { width, v } = c.req.valid("query");
       try {
-        const thumbnail = await readTemplateThumbnail(db, name);
+        const thumbnail = await readTemplateThumbnail(db, name, width ? Number(width) : undefined);
         return new Response(new Uint8Array(thumbnail.body), {
           headers: {
             "content-type": thumbnail.contentType,
-            "cache-control": "public, max-age=3600",
+            "cache-control": v ? "public, max-age=31536000, immutable" : "public, max-age=3600",
           },
         });
       } catch (error) {

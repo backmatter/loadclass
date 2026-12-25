@@ -77,7 +77,7 @@ function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-background p-6">
+    <main className="flex min-h-svh items-center justify-center bg-background p-6">
       <div className="w-full max-w-sm space-y-6">
         <Link
           to="/"
@@ -87,11 +87,13 @@ function LoginPage() {
         </Link>
         <Card>
           <CardHeader>
-            <CardTitle>Sign in</CardTitle>
+            <CardTitle>
+              <h1>Sign in</h1>
+            </CardTitle>
             {emailPasswordAuthEnabled ? (
               <CardDescription>
                 Don't have an account?{" "}
-                <Link to="/register" className="text-primary hover:underline">
+                <Link to="/register" className="text-primary underline">
                   Create one
                 </Link>
               </CardDescription>
@@ -200,6 +202,6 @@ function LoginPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

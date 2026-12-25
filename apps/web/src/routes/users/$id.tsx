@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { AppNav } from "@/components/app-nav";
-import { TemplateSummaryRow } from "@/components/template-summary-row";
+import { TemplateList } from "@/components/template-list";
 import { MissingPage } from "@/components/missing-page";
 import { orNotFound, userProfileQuery } from "@/lib/api";
 import { pageMeta } from "@/lib/site-metadata";
@@ -54,17 +54,13 @@ function UserProfilePage() {
         </div>
 
         <h2 className="mb-3 text-sm font-semibold text-foreground">
-          Templates ({profile.templates.length})
+          Templates ({profile.templateCount.toLocaleString("en")})
         </h2>
 
         {profile.templates.length === 0 ? (
           <p className="text-sm text-muted-foreground">No templates published yet.</p>
         ) : (
-          <div className="space-y-2">
-            {profile.templates.map((tmpl) => (
-              <TemplateSummaryRow key={tmpl.id} template={tmpl} />
-            ))}
-          </div>
+          <TemplateList templates={profile.templates} total={profile.templateCount} />
         )}
       </main>
     </div>

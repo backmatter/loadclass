@@ -43,7 +43,7 @@ function AdminPage() {
   return (
     <div className="min-h-svh bg-background">
       <AppNav />
-      <main className="mx-auto max-w-7xl space-y-8 px-10 py-10">
+      <main className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Admin panel</h1>
           <p className="mt-1 text-sm text-muted-foreground">Manage templates and organizations.</p>
@@ -54,6 +54,8 @@ function AdminPage() {
     </div>
   );
 }
+
+const MAX_ADMIN_ROWS = 100;
 
 function AdminTemplatesSection() {
   const q = useAdminUiStore((state) => state.templateFilter);
@@ -76,6 +78,7 @@ function AdminTemplatesSection() {
     (t) =>
       !q ||
       t.name.toLowerCase().includes(q.toLowerCase()) ||
+      t.title.toLowerCase().includes(q.toLowerCase()) ||
       t.description.toLowerCase().includes(q.toLowerCase()),
   );
 
@@ -90,7 +93,8 @@ function AdminTemplatesSection() {
       </CardHeader>
       <CardContent className="space-y-4">
         <Input
-          placeholder="Filter by name or description…"
+          aria-label="Filter templates"
+          placeholder="Filter by name, title or description…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="text-sm"
@@ -101,7 +105,7 @@ function AdminTemplatesSection() {
           <p className="text-sm text-muted-foreground">No templates found.</p>
         ) : (
           <div className="space-y-1.5">
-            {templates.map((tmpl) => (
+            {templates.slice(0, MAX_ADMIN_ROWS).map((tmpl) => (
               <div
                 key={tmpl.id}
                 className="flex items-center justify-between rounded-md border border-border px-4 py-2.5"
@@ -145,6 +149,12 @@ function AdminTemplatesSection() {
                 </div>
               </div>
             ))}
+            {templates.length > MAX_ADMIN_ROWS && (
+              <p className="text-sm text-muted-foreground">
+                Showing {MAX_ADMIN_ROWS} of {templates.length.toLocaleString("en")}. Filter to find
+                the others.
+              </p>
+            )}
           </div>
         )}
       </CardContent>
@@ -187,6 +197,7 @@ function AdminOrgsSection() {
       </CardHeader>
       <CardContent className="space-y-4">
         <Input
+          aria-label="Filter organizations"
           placeholder="Filter by name or slug…"
           value={q}
           onChange={(e) => setQ(e.target.value)}

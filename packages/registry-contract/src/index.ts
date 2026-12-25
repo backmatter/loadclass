@@ -150,7 +150,9 @@ export const UserProfile = z.object({
   name: z.string(),
   image: z.string().nullable(),
   createdAt: z.string(),
+  /** The first templates; `templateCount` has the number of all of them. */
   templates: z.array(TemplateSummary),
+  templateCount: z.number(),
 });
 
 export const OrganizationMember = z.object({
@@ -167,7 +169,9 @@ export const OrganizationProfile = z.object({
   logo: z.string().nullable(),
   isVerified: z.boolean(),
   createdAt: z.string(),
+  /** The first templates; `templateCount` has the number of all of them. */
   templates: z.array(TemplateSummary),
+  templateCount: z.number(),
   members: z.array(OrganizationMember),
 });
 

@@ -19,6 +19,7 @@ import {
 import type { TemplateDetail } from "@/lib/api";
 import { isAdminSession, type AuthSession } from "@/lib/auth-client";
 import { useTemplateDetailWorkflowContext } from "@/lib/template-detail-workflow";
+import { starsLabel } from "@/lib/template-labels";
 import { cn } from "@/lib/utils";
 
 interface TemplateDetailActionPanelProps {
@@ -48,7 +49,9 @@ export function TemplateDetailActionPanel({
           </div>
           <div>
             <p className="text-muted-foreground">Category</p>
-            <p className="mt-0.5 truncate text-foreground">{tmpl.category}</p>
+            <p className="mt-0.5 truncate">
+              <CategoryLink category={tmpl.category} />
+            </p>
           </div>
           <div>
             <p className="text-muted-foreground">Downloads</p>
@@ -69,7 +72,9 @@ export function TemplateDetailActionPanel({
           <Separator />
           <div>
             <p className="mb-1.5 text-xs text-muted-foreground">Category</p>
-            <Badge variant="secondary">{tmpl.category}</Badge>
+            <p className="text-sm">
+              <CategoryLink category={tmpl.category} />
+            </p>
           </div>
           <Publisher tmpl={tmpl} />
           <Separator />
@@ -80,6 +85,14 @@ export function TemplateDetailActionPanel({
         </CardContent>
       </Card>
     </aside>
+  );
+}
+
+function CategoryLink({ category }: { category: string }) {
+  return (
+    <Link to="/templates" search={{ category }} className="text-primary capitalize hover:underline">
+      {category}
+    </Link>
   );
 }
 
@@ -132,13 +145,16 @@ function PrimaryActions({
             onClick={toggleStar}
             disabled={starMutation.isPending}
             title={tmpl.isStarred ? "Unstar template" : "Star template"}
+            aria-label={`${tmpl.isStarred ? "Unstar" : "Star"} template, ${starsLabel(tmpl.starCount)}`}
           >
             <StarIcon className={cn("size-3.5", tmpl.isStarred && "fill-current")} />
             {tmpl.starCount.toLocaleString()}
           </Button>
         )}
         {downloadError && (
-          <p className="col-span-2 mt-1 text-xs text-destructive">{downloadError}</p>
+          <p role="alert" className="col-span-2 mt-1 text-xs text-destructive">
+            {downloadError}
+          </p>
         )}
       </div>
       {templateProjectUrl && (

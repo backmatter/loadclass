@@ -26,14 +26,14 @@ function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <div className="flex min-h-svh items-center justify-center bg-background p-6">
+      <main className="flex min-h-svh items-center justify-center bg-background p-6">
         <div className="w-full max-w-sm space-y-4 text-center">
           <p className="text-sm text-muted-foreground">Invalid or missing reset token.</p>
           <Link to="/forgot-password" className="text-sm text-primary hover:underline">
             Request a new reset link
           </Link>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -55,7 +55,7 @@ function ResetPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-background p-6">
+    <main className="flex min-h-svh items-center justify-center bg-background p-6">
       <div className="w-full max-w-sm space-y-6">
         <Link
           to="/"
@@ -65,7 +65,9 @@ function ResetPasswordPage() {
         </Link>
         <Card>
           <CardHeader>
-            <CardTitle>Reset password</CardTitle>
+            <CardTitle>
+              <h1>Reset password</h1>
+            </CardTitle>
             <CardDescription>Choose a new password for your account.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -113,6 +115,6 @@ function ResetPasswordPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

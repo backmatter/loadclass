@@ -1,4 +1,4 @@
-import { TEMPLATE_SORTS } from "@loadclass/registry-contract";
+import { smallThumbnailUrl, TEMPLATE_SORTS } from "@loadclass/registry-contract";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -395,7 +395,7 @@ function TemplatesBrowsePage() {
                                 {tmpl.thumbnailUrl && (
                                   <div className="flex h-48 w-full items-center justify-center overflow-hidden bg-background max-sm:h-64 sm:h-60 lg:h-72 xl:h-80">
                                     <img
-                                      src={tmpl.thumbnailUrl}
+                                      src={smallThumbnailUrl(tmpl.thumbnailUrl)}
                                       alt=""
                                       loading="lazy"
                                       decoding="async"
