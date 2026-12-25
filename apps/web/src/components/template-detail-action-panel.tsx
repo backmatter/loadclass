@@ -76,7 +76,7 @@ export function TemplateDetailActionPanel({
               <CategoryLink category={tmpl.category} />
             </p>
           </div>
-          <Publisher tmpl={tmpl} />
+          <AddedBy tmpl={tmpl} />
           <Separator />
           <TemplateMetadata tmpl={tmpl} />
           <ExternalLinks tmpl={tmpl} />
@@ -187,14 +187,15 @@ function StatsGrid({ tmpl }: { tmpl: TemplateDetail }) {
   );
 }
 
-function Publisher({ tmpl }: { tmpl: TemplateDetail }) {
+/** The account that put the template here; its author is shown with the title. */
+function AddedBy({ tmpl }: { tmpl: TemplateDetail }) {
   if (!tmpl.owner) return null;
 
   return (
     <>
       <Separator />
       <div>
-        <p className="mb-1.5 text-xs text-muted-foreground">Publisher</p>
+        <p className="mb-1.5 text-xs text-muted-foreground">Added by</p>
         {tmpl.owner.type === "user" ? (
           <Link
             to="/users/$id"

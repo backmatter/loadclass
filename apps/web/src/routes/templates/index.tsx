@@ -381,7 +381,12 @@ function TemplatesBrowsePage() {
                                   <CardTitle className="line-clamp-3 group-hover:text-primary max-sm:text-sm">
                                     {tmpl.title}
                                   </CardTitle>
-                                  {tmpl.institution && (
+                                  {tmpl.publisher && (
+                                    <CardDescription className="line-clamp-1">
+                                      by {tmpl.publisher}
+                                    </CardDescription>
+                                  )}
+                                  {tmpl.institution && tmpl.institution !== tmpl.publisher && (
                                     <CardDescription className="line-clamp-1">
                                       {tmpl.institution}
                                     </CardDescription>

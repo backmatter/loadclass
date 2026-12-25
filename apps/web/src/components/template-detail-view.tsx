@@ -31,6 +31,12 @@ function TemplateAttribution({ tmpl }: { tmpl: TemplateDetail }) {
 
   return (
     <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+      {tmpl.publisher && (
+        <div className="flex min-w-0 gap-1.5">
+          <dt className="text-muted-foreground">Author</dt>
+          <dd className="min-w-0 break-words font-medium text-foreground">{tmpl.publisher}</dd>
+        </div>
+      )}
       {tmpl.institution && (
         <div className="flex min-w-0 gap-1.5">
           <dt className="shrink-0 text-muted-foreground">Made for</dt>
@@ -49,12 +55,6 @@ function TemplateAttribution({ tmpl }: { tmpl: TemplateDetail }) {
         <div className="flex min-w-0 gap-1.5">
           <dt className="text-muted-foreground">Language</dt>
           <dd className="text-foreground">{languageLabel(tmpl.language)}</dd>
-        </div>
-      )}
-      {tmpl.publisher && (
-        <div className="flex min-w-0 gap-1.5">
-          <dt className="text-muted-foreground">Author</dt>
-          <dd className="min-w-0 break-words text-foreground">{tmpl.publisher}</dd>
         </div>
       )}
       <div className="flex min-w-0 gap-1.5">
