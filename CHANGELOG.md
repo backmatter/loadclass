@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.2.0](https://github.com/backmatter/loadclass/compare/loadclass-v1.1.0...loadclass-v1.2.0) (2026-12-25)
+
+
+### Features
+
+* **registry:** find templates by word, language and institution ([54ffb7f](https://github.com/backmatter/loadclass/commit/54ffb7f234e84dd8836d4d0e6bc347095d52c791))
+* **registry:** find templates by word, language and institution ([99e4d1c](https://github.com/backmatter/loadclass/commit/99e4d1cf75906bb4390c659ade525a3dea4b3495))
+
+
+### Bug Fixes
+
+* **web:** explain an incomplete password reset link ([2b05787](https://github.com/backmatter/loadclass/commit/2b05787288692c225b3966d7475e344d2892df1f))
+* **web:** give the page for an incomplete reset link a heading and a clear text ([f74bea1](https://github.com/backmatter/loadclass/commit/f74bea1fcd1e5cb26111545a53cb91994cb568fe))
+* **web:** keep the API docs inside narrow screens and show previews in their own shape ([d3ad455](https://github.com/backmatter/loadclass/commit/d3ad4558421041dc9fc9210c9a1c786f0687d0ce))
+* **web:** keep the API docs inside narrow screens and show previews in their own shape ([b00898e](https://github.com/backmatter/loadclass/commit/b00898e1861c379197f01143545ba68b7e0ae39a))
+* **web:** small thumbnails, bounded profile pages and accessible page structure ([d4516c0](https://github.com/backmatter/loadclass/commit/d4516c07ee7d43c9e4e4bc6b0381f61f4d768fe2))
+* **web:** small thumbnails, bounded profile pages and accessible page structure ([cdd8f42](https://github.com/backmatter/loadclass/commit/cdd8f425fdfcbd45798bf46ab2ccd83440f75ab7))
+
 ## [1.1.0](https://github.com/backmatter/loadclass/compare/loadclass-v1.0.0...loadclass-v1.1.0) (2026-12-03)
 
 
